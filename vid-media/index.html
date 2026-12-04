@@ -824,7 +824,7 @@
           <textarea id="videoDesc" rows="3" maxlength="1000" placeholder="Krótki opis materiału..."></textarea>
         </div>
         <div class="form-group">
-          <label>Bezpośredni link do pliku wideo (np. .mp4 lub Catbox)</label>
+          <label>Bezpośredni link do pliku wideo (np. Catbox / .mp4)</label>
           <input type="url" id="videoUrlInput" placeholder="https://files.catbox.moe/xxxx.mp4" required />
         </div>
 
@@ -941,15 +941,13 @@
       collection,
       addDoc,
       doc,
-      updateDbDoc = updateDoc,
+      updateDoc,
       deleteDoc,
       query,
       orderBy,
       serverTimestamp,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    // Używamy standardowego updateDoc z firebase
-    import { updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBKHyjlmUqv66ylJsixsl6Ewl8nNAMoInE",
@@ -1050,9 +1048,8 @@
       });
     }
 
-    // --- ROUTING / HASH PARSING ---
     function parseUrlHash() {
-      const hash = window.location.hash; // np. #long/ID_FILMU lub #short/ID_FILMU lub #filmy lub #shorts
+      const hash = window.location.hash;
       if (hash.includes("long/")) {
         const id = hash.split("long/")[1];
         const found = allVideos.find(v => v.id === id);
@@ -1079,22 +1076,26 @@
     }
 
     function applyModeUI() {
-      document.getElementById("tabShorts").classList.toggle("active", currentMode === "short");
-      document.getElementById("tabLong", currentMode === "long").classList.toggle("active", currentMode === "long");
+      const tabShorts = document.getElementById("tabShorts");
+      const tabLong = document.getElementById("tabLong");
+      if (tabShorts && tabLong) {
+        tabShorts.classList.toggle("active", currentMode === "short");
+        tabLong.classList.toggle("active", currentMode === "long");
+      }
 
       const shortsView = document.getElementById("shortsView");
       const longView = document.getElementById("longView");
       const longPlayer = document.getElementById("mainLongPlayer");
 
       if (currentMode === "short") {
-        longPlayer.pause();
-        longView.style.display = "none";
-        shortsView.style.display = "flex";
+        if (longPlayer) longPlayer.pause();
+        if (longView) longView.style.display = "none";
+        if (shortsView) shortsView.style.display = "flex";
         setupShortsAutoplay();
       } else {
         document.querySelectorAll("#shortsView video").forEach(v => v.pause());
-        shortsView.style.display = "none";
-        longView.style.display = "block";
+        if (shortsView) shortsView.style.display = "none";
+        if (longView) longView.style.display = "block";
       }
     }
 
@@ -1142,6 +1143,7 @@
 
     function renderShorts() {
       const container = document.getElementById("shortsView");
+      if (!container) return;
       const shorts = getFilteredVideos("short");
 
       if (shorts.length === 0) {
@@ -1222,6 +1224,7 @@
 
     function renderLongSection(longList) {
       const upNext = document.getElementById("upNextList");
+      if (!upNext) return;
       if (longList.length === 0) {
         upNext.innerHTML = `<p style="color:var(--text-muted); font-size:13px;">Brak filmów 16:9.</p>`;
         return;
@@ -1251,6 +1254,7 @@
 
     function renderLongPlayer(video) {
       const player = document.getElementById("mainLongPlayer");
+      if (!player) return;
       if (player.src !== video.videoUrl) {
         player.src = video.videoUrl;
       }
@@ -1265,26 +1269,28 @@
       const likeCount = likedBy.length || video.likes || 0;
       const isLiked = currentUser && likedBy.includes(currentUser.uid);
       const likeBtn = document.getElementById("longLikeBtn");
-      likeBtn.style.color = isLiked ? "var(--accent)" : "#fff";
+      if (likeBtn) likeBtn.style.color = isLiked ? "var(--accent)" : "#fff";
       document.getElementById("longLikeCount").textContent = likeCount;
 
       document.getElementById("longVideoDesc").textContent = video.description || "";
 
       const adminBtn = document.getElementById("adminDeleteLongBtn");
-      adminBtn.style.display = (currentUser && currentUser.isFounder) ? "inline-flex" : "none";
+      if (adminBtn) adminBtn.style.display = (currentUser && currentUser.isFounder) ? "inline-flex" : "none";
 
       const commentsList = document.getElementById("longCommentsList");
       const comments = video.comments || [];
-      commentsList.innerHTML = comments.length
-        ? comments.map(c => `
-            <div class="comment-item">
-              <div class="comment-author">
-                ${escapeHtml(c.author)} ${c.verified ? '<span class="verified-badge">✓</span>' : ''}
+      if (commentsList) {
+        commentsList.innerHTML = comments.length
+          ? comments.map(c => `
+              <div class="comment-item">
+                <div class="comment-author">
+                  ${escapeHtml(c.author)} ${c.verified ? '<span class="verified-badge">✓</span>' : ''}
+                </div>
+                <div class="comment-text">${escapeHtml(c.text)}</div>
               </div>
-              <div class="comment-text">${escapeHtml(c.text)}</div>
-            </div>
-          `).join("")
-        : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy. Bądź pierwszy!</p>`;
+            `).join("")
+          : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy. Bądź pierwszy!</p>`;
+      }
     }
 
     window.selectLongVideo = (id) => {
@@ -1293,11 +1299,11 @@
         currentLongVideo = found;
         updateUrlHash("long", found.id);
         renderLongPlayer(found);
-        document.getElementById("mainLongPlayer").play().catch(() => {});
+        const player = document.getElementById("mainLongPlayer");
+        if (player) player.play().catch(() => {});
       }
     };
 
-    // --- BEZPIECZNY SYSTEM LAJKÓW (1 UŻYTKOWNIK = 1 LAJK) ---
     window.toggleLikeVideo = async (id) => {
       if (!currentUser) {
         alert("Zaloguj się, aby polubić film!");
@@ -1338,15 +1344,18 @@
       if (!activeShortForComments) return;
       const list = document.getElementById("shortCommentsList");
       const comments = activeShortForComments.comments || [];
-      list.innerHTML = comments.length
-        ? comments.map(c => `
-            <div class="comment-item">
-              <div class="comment-author">${escapeHtml(c.author)} ${c.verified ? '<span class="verified-badge">✓</span>' : ''}</div>
-              <div class="comment-text">${escapeHtml(c.text)}</div>
-            </div>
-          `).join("")
-        : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy.</p>`;
-      document.getElementById("shortCommentsModal").classList.add("open");
+      if (list) {
+        list.innerHTML = comments.length
+          ? comments.map(c => `
+              <div class="comment-item">
+                <div class="comment-author">${escapeHtml(c.author)} ${c.verified ? '<span class="verified-badge">✓</span>' : ''}</div>
+                <div class="comment-text">${escapeHtml(c.text)}</div>
+              </div>
+            `).join("")
+          : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy.</p>`;
+      }
+      const modal = document.getElementById("shortCommentsModal");
+      if (modal) modal.classList.add("open");
     };
 
     window.submitShortComment = async (e) => {
@@ -1436,7 +1445,8 @@
         openAuthModal();
         return;
       }
-      document.getElementById("uploadModal").classList.add("open");
+      const modal = document.getElementById("uploadModal");
+      if (modal) modal.classList.add("open");
     };
 
     window.handleLinkUpload = async (e) => {
@@ -1483,8 +1493,15 @@
       }
     };
 
-    window.openAuthModal = () => document.getElementById("authModal").classList.add("open");
-    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+    window.openAuthModal = () => {
+      const modal = document.getElementById("authModal");
+      if (modal) modal.classList.add("open");
+    };
+
+    window.closeModal = (id) => {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.remove("open");
+    };
 
     window.loginWithGoogle = async () => {
       try {
@@ -1530,24 +1547,33 @@
 
     window.toggleSearch = () => {
       const box = document.getElementById("searchBarContainer");
-      box.style.display = box.style.display === "none" ? "block" : "none";
-      if (box.style.display === "block") document.getElementById("searchInput").focus();
+      if (box) {
+        box.style.display = box.style.display === "none" ? "block" : "none";
+        if (box.style.display === "block") {
+          const input = document.getElementById("searchInput");
+          if (input) input.focus();
+        }
+      }
     };
 
     window.applySearch = () => {
-      searchQuery = document.getElementById("searchInput").value.trim();
+      const input = document.getElementById("searchInput");
+      searchQuery = input ? input.value.trim() : "";
       renderApp();
     };
 
     window.clearSearch = () => {
-      document.getElementById("searchInput").value = "";
+      const input = document.getElementById("searchInput");
+      if (input) input.value = "";
       searchQuery = "";
       renderApp();
     };
 
     window.searchByAuthor = (handle) => {
-      document.getElementById("searchBarContainer").style.display = "block";
-      document.getElementById("searchInput").value = handle;
+      const box = document.getElementById("searchBarContainer");
+      if (box) box.style.display = "block";
+      const input = document.getElementById("searchInput");
+      if (input) input.value = handle;
       searchQuery = handle;
       renderApp();
     };
@@ -1558,7 +1584,8 @@
 
     window.resetHome = () => {
       window.clearSearch();
-      document.getElementById("searchBarContainer").style.display = "none";
+      const box = document.getElementById("searchBarContainer");
+      if (box) box.style.display = "none";
       window.switchMode("short", true);
     };
 
@@ -1595,6 +1622,7 @@
         .replace(/"/g, "&quot;");
     }
 
+    // Uruchomienie bazy danych po załadowaniu skryptu
     initVideosFeed();
   </script>
 </body>
