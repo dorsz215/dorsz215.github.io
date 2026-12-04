@@ -271,7 +271,29 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      cursor: pointer;
+    }
+
+    .video-interaction-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+
+    .floating-double-tap-anim {
+      position: absolute;
+      font-size: 64px;
+      color: var(--accent);
+      animation: popHeart 0.6s ease-out forwards;
+      pointer-events: none;
+      z-index: 20;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+    }
+
+    @keyframes popHeart {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) translateY(-40px); opacity: 0; }
     }
 
     .short-overlay {
@@ -283,6 +305,7 @@
       flex-direction: column;
       justify-content: flex-end;
       padding: 16px 70px calc(18px + env(safe-area-inset-bottom)) 14px;
+      z-index: 10;
     }
 
     .short-author {
@@ -350,7 +373,7 @@
       flex-direction: column;
       gap: 14px;
       align-items: center;
-      z-index: 10;
+      z-index: 15;
     }
 
     .action-circle {
@@ -420,6 +443,7 @@
       border: 1px solid var(--border);
       aspect-ratio: 16 / 9;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      position: relative;
     }
 
     .player-wrapper video {
@@ -770,8 +794,9 @@
   <main id="longView">
     <div class="watch-layout">
       <div>
-        <div class="player-wrapper">
-          <video id="mainLongPlayer" controls playsinline></video>
+        <div class="player-wrapper" id="longPlayerWrapper">
+          <video id="mainLongPlayer" playsinline></video>
+          <div class="video-interaction-layer" id="longInteractionLayer"></div>
         </div>
         <div class="video-meta-box">
           <h2 id="longVideoTitle" class="video-meta-title">Wybierz film z listy</h2>
@@ -982,7 +1007,6 @@
       signInWithPopup,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
-      updateProfile,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1026,7 +1050,6 @@
     let searchQuery = "";
     let isInternalNavigation = false;
 
-    // Pobieranie dodatkowych danych profilu (nick, handle) z Firestore lub Auth
     async function getUserProfile(user) {
       if (!user) return null;
       if (user.email && user.email.toLowerCase() === FOUNDER_EMAIL) {
@@ -1040,7 +1063,6 @@
         };
       }
 
-      // Sprawdzamy w bazie Firestore, czy użytkownik ustawił swój własny nick/handle
       try {
         const userDocRef = doc(db, "users", user.uid);
         const userSnap = await getDoc(userDocRef);
@@ -1221,6 +1243,75 @@
       renderLongSection(longList);
     }
 
+    // --- OBSŁUGA INTERAKCJI WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
+    function attachVideoInteractions(cardEl, videoEl, videoId, isShort = true) {
+      let lastTapTime = 0;
+      const layer = cardEl.querySelector(isShort ? '.video-interaction-layer' : '#longInteractionLayer');
+      if (!layer) return;
+
+      layer.addEventListener('click', (e) => {
+        const currentTime = new Date().getTime();
+        const tapLength = currentTime - lastTapTime;
+        
+        if (tapLength < 350 && tapLength > 0) {
+          // Double Tap wykryty!
+          e.preventDefault();
+          const rect = layer.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const width = rect.width;
+
+          if (x < width / 2) {
+            // Lewa strona -> -10 sekund
+            videoEl.currentTime = Math.max(0, videoEl.currentTime - 10);
+            showFloatingIndicator(cardEl, "-10s");
+          } else {
+            // Prawa strona -> +10 sekund i polubienie serduszkiem!
+            videoEl.currentTime = Math.min(videoEl.duration || 999, videoEl.currentTime + 10);
+            showFloatingHeart(cardEl, e.clientX - rect.left, e.clientY - rect.top);
+            toggleLikeVideo(videoId);
+          }
+          lastTapTime = 0;
+        } else {
+          // Pojedynczy tap -> Play / Pause
+          lastTapTime = currentTime;
+          setTimeout(() => {
+            if (lastTapTime === currentTime) {
+              if (videoEl.paused) {
+                videoEl.play().catch(() => {});
+              } else {
+                videoEl.pause();
+              }
+            }
+          }, 350);
+        }
+      });
+    }
+
+    function showFloatingHeart(container, x, y) {
+      const heart = document.createElement('div');
+      heart.className = 'floating-double-tap-anim';
+      heart.innerHTML = '❤️';
+      heart.style.left = `${x}px`;
+      heart.style.top = `${y}px`;
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 600);
+    }
+
+    function showFloatingIndicator(container, text) {
+      const ind = document.createElement('div');
+      ind.className = 'floating-double-tap-anim';
+      ind.style.fontSize = '32px';
+      ind.style.color = '#fff';
+      ind.style.background = 'rgba(0,0,0,0.6)';
+      ind.style.padding = '8px 16px';
+      ind.style.borderRadius = '99px';
+      ind.innerHTML = text;
+      ind.style.left = `50%`;
+      ind.style.top = `50%`;
+      container.appendChild(ind);
+      setTimeout(() => ind.remove(), 600);
+    }
+
     function renderShorts() {
       const container = document.getElementById("shortsView");
       if (!container) return;
@@ -1240,7 +1331,8 @@
 
         return `
           <div class="short-card" data-id="${video.id}">
-            <video src="${video.videoUrl}" loop playsinline onclick="this.paused ? this.play() : this.pause()"></video>
+            <video src="${video.videoUrl}" loop playsinline preload="metadata"></video>
+            <div class="video-interaction-layer"></div>
             <div class="short-overlay">
               <div class="short-author" onclick="searchByAuthor('${video.authorHandle}')">
                 <div class="avatar">${video.authorName[0].toUpperCase()}</div>
@@ -1283,6 +1375,15 @@
           </div>
         `;
       }).join("");
+
+      // Podłączamy interakcje i autoplay do każdego Shorta
+      document.querySelectorAll(".short-card").forEach(card => {
+        const video = card.querySelector("video");
+        const vId = card.getAttribute("data-id");
+        if (video && vId) {
+          attachVideoInteractions(card, video, vId, true);
+        }
+      });
 
       setupShortsAutoplay();
     }
@@ -1348,7 +1449,8 @@
 
     function renderLongPlayer(video) {
       const player = document.getElementById("mainLongPlayer");
-      if (!player) return;
+      const wrapper = document.getElementById("longPlayerWrapper");
+      if (!player || !wrapper) return;
       if (player.src !== video.videoUrl) {
         player.src = video.videoUrl;
       }
@@ -1385,6 +1487,9 @@
             `).join("")
           : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy. Bądź pierwszy!</p>`;
       }
+
+      // Podłączamy interakcje double tap do filmu długiego
+      attachVideoInteractions(wrapper, player, video.id, false);
     }
 
     window.selectLongVideo = (id) => {
@@ -1397,6 +1502,42 @@
         if (player) player.play().catch(() => {});
       }
     };
+
+    // --- OBSŁUGA KLAWIATURY (SPACJA, STRZAŁKI, F, M) ---
+    window.addEventListener("keydown", (e) => {
+      // Ignorujemy skróty, jeśli użytkownik pisze w polu tekstowym
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+      const activeVideo = currentMode === "short"
+        ? document.querySelector(".short-card video:not(:paused)") || document.querySelector(".short-card video")
+        : document.getElementById("mainLongPlayer");
+
+      if (!activeVideo) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (activeVideo.paused) activeVideo.play().catch(() => {});
+        else activeVideo.pause();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        activeVideo.currentTime = Math.max(0, activeVideo.currentTime - 5);
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        activeVideo.currentTime = Math.min(activeVideo.duration || 999, activeVideo.currentTime + 5);
+      } else if (e.code === "ArrowUp") {
+        e.preventDefault();
+        activeVideo.volume = Math.min(1, activeVideo.volume + 0.1);
+      } else if (e.code === "ArrowDown") {
+        e.preventDefault();
+        activeVideo.volume = Math.max(0, activeVideo.volume - 0.1);
+      } else if (e.code === "KeyM") {
+        e.preventDefault();
+        activeVideo.muted = !activeVideo.muted;
+      } else if (e.code === "KeyF") {
+        e.preventDefault();
+        if (activeVideo.requestFullscreen) activeVideo.requestFullscreen();
+      }
+    });
 
     window.toggleLikeVideo = async (id) => {
       if (!currentUser) {
@@ -1587,7 +1728,6 @@
       }
     };
 
-    // --- ZARZĄDZANIE MODALAMI LOGOWANIA I REJESTRACJI ---
     window.openLoginModal = () => {
       if (currentUser) {
         document.getElementById("profileModal").classList.add("open");
@@ -1615,7 +1755,6 @@
       try {
         const provider = new GoogleAuthProvider();
         const res = await signInWithPopup(auth, provider);
-        // Jeśli użytkownik loguje się przez Google po raz pierwszy, zapisujemy domyślny nick
         const userDocRef = doc(db, "users", res.user.uid);
         const userSnap = await getDoc(userDocRef);
         if (!userSnap.exists()) {
@@ -1663,7 +1802,7 @@
 
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        // Zapisujemy niestandardowy nick i handle w bazie Firestore
+        // Zapis z uprawnieniami w Firestore
         await setDoc(doc(db, "users", cred.user.uid), {
           displayName,
           handle,
