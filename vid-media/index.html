@@ -1190,7 +1190,6 @@
     const FOUNDER_EMAIL = "dorianidsup@gmail.com";
 
     let allVideos = [];
-    let allSubscriptions = [];
     let allUsers = [];
     let currentMode = "short"; // "short", "long", "profile"
     let currentLongVideo = null;
@@ -1216,6 +1215,7 @@
             handle: defaultHandle,
             email: user.email,
             avatarUrl: "",
+            subscriptions: [],
             isVerified: isFounder ? true : false
           });
           userSnap = await getDoc(userDocRef);
@@ -1229,6 +1229,7 @@
             displayName: isFounder ? "Dorsz215PL" : (data.displayName || "Użytkownik"),
             handle: isFounder ? "@dorsz215pl" : (data.handle || ("@" + user.email.split("@")[0])),
             avatarUrl: data.avatarUrl || "",
+            subscriptions: data.subscriptions || [],
             isFounder: isFounder,
             isVerified: isFounder ? true : (data.isVerified === true)
           };
@@ -1243,6 +1244,7 @@
         displayName: isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]),
         handle: isFounder ? "@dorsz215pl" : ("@" + user.email.split("@")[0]),
         avatarUrl: "",
+        subscriptions: [],
         isFounder: isFounder,
         isVerified: isFounder ? true : false
       };
@@ -1305,20 +1307,18 @@
         renderApp();
       });
 
-      // 2. Subskrypcje
-      const qSubs = query(collection(db, "subscriptions"));
-      onSnapshot(qSubs, (snapshot) => {
-        allSubscriptions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderApp();
-      }, (err) => {
-        console.warn("Błąd ładowania subskrypcji:", err);
-      });
-
-      // 3. Użytkownicy (do panelu admina i rang)
+      // 2. Użytkownicy (w tym subskrypcje wewnątrz dokumentu user oraz rangi)
       const qUsers = query(collection(db, "users"));
-      onSnapshot(qUsers, (snapshot) => {
+      onSnapshot(qUsers, async (snapshot) => {
         allUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        if (currentUser) {
+          const freshMe = allUsers.find(u => u.uid === currentUser.uid);
+          if (freshMe) {
+            currentUser.subscriptions = freshMe.subscriptions || [];
+          }
+        }
         renderAdminPanelLists();
+        renderApp();
       }, (err) => {
         console.warn("Błąd ładowania użytkowników:", err);
       });
@@ -1424,10 +1424,13 @@
         if (v.type !== type) return false;
         if (!searchQuery) return true;
         const q = searchQuery.toLowerCase();
+        const authorObj = allUsers.find(u => u.uid === v.authorUid);
+        const aName = authorObj ? authorObj.displayName.toLowerCase() : (v.authorName || "").toLowerCase();
+        const aHandle = authorObj ? authorObj.handle.toLowerCase() : (v.authorHandle || "").toLowerCase();
         return (
           (v.title && v.title.toLowerCase().includes(q)) ||
-          (v.authorName && v.authorName.toLowerCase().includes(q)) ||
-          (v.authorHandle && v.authorHandle.toLowerCase().includes(q))
+          aName.includes(q) ||
+          aHandle.includes(q)
         );
       });
     }
@@ -1444,14 +1447,20 @@
       }
     }
 
-    // --- SUBSKRYPCJE ---
+    // --- SUBSKRYPCJE W WEWNĘTRZNEJ TABLICY USERA ---
     function getSubscriberCount(authorUid) {
-      return allSubscriptions.filter(s => s.authorUid === authorUid).length;
+      let count = 0;
+      allUsers.forEach(u => {
+        if (u.subscriptions && u.subscriptions.includes(authorUid)) {
+          count++;
+        }
+      });
+      return count;
     }
 
     function isSubscribedTo(authorUid) {
-      if (!currentUser) return false;
-      return allSubscriptions.some(s => s.subscriberUid === currentUser.uid && s.authorUid === authorUid);
+      if (!currentUser || !currentUser.subscriptions) return false;
+      return currentUser.subscriptions.includes(authorUid);
     }
 
     window.toggleSubscribe = async (authorUid) => {
@@ -1465,21 +1474,22 @@
         return;
       }
 
-      const subId = `${currentUser.uid}_${authorUid}`;
-      const existing = allSubscriptions.find(s => s.subscriberUid === currentUser.uid && s.authorUid === authorUid);
+      let subs = [...(currentUser.subscriptions || [])];
+      const index = subs.indexOf(authorUid);
+
+      if (index > -1) {
+        subs.splice(index, 1);
+      } else {
+        subs.push(authorUid);
+      }
+
+      currentUser.subscriptions = subs;
 
       try {
-        if (existing) {
-          await deleteDoc(doc(db, "subscriptions", subId));
-        } else {
-          await setDoc(doc(db, "subscriptions", subId), {
-            subscriberUid: currentUser.uid,
-            authorUid: authorUid,
-            createdAt: serverTimestamp()
-          });
-        }
+        await updateDoc(doc(db, "users", currentUser.uid), { subscriptions: subs });
+        renderApp();
       } catch (e) {
-        alert("Błąd subskrypcji: " + e.message);
+        alert("Błąd zapisu subskrypcji: " + e.message);
       }
     };
 
@@ -1616,22 +1626,24 @@
       const usersBox = document.getElementById("adminUsersList");
       if (!reportedBox || !usersBox) return;
 
-      // Zgłoszone filmy
       const flagged = allVideos.filter(v => (v.reports || 0) > 0);
       if (flagged.length === 0) {
         reportedBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
       } else {
-        reportedBox.innerHTML = flagged.map(v => `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px; gap:8px;">
-            <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-              <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.) od ${escapeHtml(v.authorName)}
+        reportedBox.innerHTML = flagged.map(v => {
+          const authorObj = allUsers.find(u => u.uid === v.authorUid);
+          const aName = authorObj ? authorObj.displayName : v.authorName;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px; gap:8px;">
+              <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+                <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.) od ${escapeHtml(aName)}
+              </div>
+              <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
             </div>
-            <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
 
-      // Lista użytkowników do zarządzania rangami
       if (allUsers.length === 0) {
         usersBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
       } else {
@@ -1659,7 +1671,7 @@
       }
     };
 
-    // --- INTERAKCJE WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
+    // --- INTERAKCJE WIDEO ---
     function attachVideoInteractions(cardEl, videoEl, videoId, isShort = true) {
       let lastClick = 0;
       const layer = cardEl.querySelector(isShort ? '.video-interaction-layer' : '#longInteractionLayer');
@@ -1742,7 +1754,6 @@
         const likeCount = likedBy.length || video.likes || 0;
         const authorSubbed = video.authorUid ? isSubscribedTo(video.authorUid) : false;
 
-        // Pobieramy aktualne dane twórcy z bazy (np. zmieniony avatar/nazwa)
         const authorObj = allUsers.find(u => u.uid === video.authorUid);
         const authorName = authorObj ? authorObj.displayName : video.authorName;
         const authorHandle = authorObj ? authorObj.handle : video.authorHandle;
@@ -1975,7 +1986,6 @@
       }
     };
 
-    // --- KLESKA / KLAWISZE ---
     window.addEventListener("keydown", (e) => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
 
@@ -2221,6 +2231,7 @@
             handle: defaultHandle,
             email: res.user.email,
             avatarUrl: "",
+            subscriptions: [],
             isVerified: isFounder ? true : false
           });
         }
@@ -2266,6 +2277,7 @@
           handle: isFounder ? "@dorsz215pl" : handle,
           email,
           avatarUrl: "",
+          subscriptions: [],
           isVerified: isFounder ? true : false
         });
         closeModal("registerModal");
@@ -2314,7 +2326,10 @@
     };
 
     window.filterByCurrentAuthor = () => {
-      if (currentLongVideo) window.searchByAuthor(currentLongVideo.authorHandle);
+      if (currentLongVideo) {
+        const authorObj = allUsers.find(u => u.uid === currentLongVideo.authorUid);
+        window.searchByAuthor(authorObj ? authorObj.handle : currentLongVideo.authorHandle);
+      }
     };
 
     window.resetHome = () => {
