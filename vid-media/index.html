@@ -161,6 +161,20 @@
       box-shadow: 0 3px 12px var(--accent-glow);
     }
 
+    .btn-sub {
+      background: #fff;
+      color: #000;
+      font-weight: 800;
+      border: none;
+    }
+
+    .btn-subscribed {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-weight: 700;
+      border: 1px solid var(--border);
+    }
+
     .zero-ads-bar {
       margin-top: var(--header-h);
       height: var(--banner-h);
@@ -309,14 +323,21 @@
       z-index: 10;
     }
 
-    .short-author {
+    .short-author-row {
       pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      max-width: 100%;
+    }
+
+    .short-author {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
       cursor: pointer;
-      max-width: 100%;
+      min-width: 0;
     }
 
     .avatar {
@@ -438,6 +459,8 @@
       padding: 24px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 18px;
       margin-bottom: 24px;
     }
@@ -872,14 +895,19 @@
         <div class="video-meta-box">
           <h2 id="longVideoTitle" class="video-meta-title">Wybierz film z listy</h2>
           <div class="video-meta-row">
-            <div class="short-author" id="longVideoAuthorBox" onclick="filterByCurrentAuthor()" style="margin-bottom:0;">
-              <div class="avatar" id="longAuthorAvatar">D</div>
-              <div>
-                <div style="font-weight: 700; font-size: 14px; display:flex; align-items:center; gap:5px;" id="longAuthorName">
-                  Dorsz215PL
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div class="short-author" id="longVideoAuthorBox" onclick="filterByCurrentAuthor()" style="margin-bottom:0;">
+                <div class="avatar" id="longAuthorAvatar">D</div>
+                <div>
+                  <div style="font-weight: 700; font-size: 14px; display:flex; align-items:center; gap:5px;" id="longAuthorName">
+                    Dorsz215PL
+                  </div>
+                  <div style="font-size: 12px; color: var(--text-muted);" id="longAuthorHandle">@dorsz215pl</div>
                 </div>
-                <div style="font-size: 12px; color: var(--text-muted);" id="longAuthorHandle">@dorsz215pl</div>
               </div>
+              <button id="longSubscribeBtn" class="icon-btn btn-sub" onclick="subscribeToCurrentLongAuthor()" style="height:32px; padding:0 14px; border-radius:99px;">
+                Subskrybuj
+              </button>
             </div>
 
             <div class="long-action-buttons">
@@ -909,16 +937,23 @@
     </div>
   </main>
 
-  <!-- PUBLIC PROFILE VIEW (#profile/uid) -->
+  <!-- PUBLIC PROFILE VIEW (#profile/id) -->
   <main id="profileView">
     <div class="public-profile-header">
-      <div class="avatar" id="pubProfileAvatar" style="width: 64px; height: 64px; font-size: 24px;">U</div>
-      <div>
-        <div style="font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 6px;" id="pubProfileName">
-          Nazwa twórcy
+      <div style="display: flex; align-items: center; gap: 18px;">
+        <div class="avatar" id="pubProfileAvatar" style="width: 64px; height: 64px; font-size: 24px;">U</div>
+        <div>
+          <div style="font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 6px;" id="pubProfileName">
+            Nazwa twórcy
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;" id="pubProfileHandle">@handle</div>
+          <div style="font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 6px;" id="pubProfileStats">0 opublikowanych filmów</div>
         </div>
-        <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;" id="pubProfileHandle">@handle</div>
-        <div style="font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 6px;" id="pubProfileStats">0 opublikowanych filmów</div>
+      </div>
+      <div>
+        <button id="pubProfileSubBtn" class="icon-btn btn-sub" onclick="toggleSubscribe(window.lastRenderedAuthorUid)" style="height:40px; padding:0 20px; border-radius:99px; font-size:14px;">
+          Subskrybuj
+        </button>
       </div>
     </div>
     <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Materiały twórcy</h3>
@@ -1136,6 +1171,7 @@
     const FOUNDER_EMAIL = "dorianidsup@gmail.com";
 
     let allVideos = [];
+    let allSubscriptions = [];
     let currentMode = "short"; // "short", "long", "profile"
     let currentLongVideo = null;
     let activeShortForComments = null;
@@ -1224,17 +1260,27 @@
       if (currentLongVideo) renderLongPlayer(currentLongVideo);
     }
 
-    function initVideosFeed() {
-      const q = query(collection(db, "videos"), orderBy("createdAt", "desc"));
-      onSnapshot(q, (snapshot) => {
+    function initDataFeeds() {
+      // 1. Filmy
+      const qVideos = query(collection(db, "videos"), orderBy("createdAt", "desc"));
+      onSnapshot(qVideos, (snapshot) => {
         allVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         parseUrlHash();
         renderApp();
         renderReportedAdminList();
       }, (err) => {
-        console.warn("Błąd ładowania Firestore:", err);
+        console.warn("Błąd ładowania filmów:", err);
         allVideos = [];
         renderApp();
+      });
+
+      // 2. Subskrypcje
+      const qSubs = query(collection(db, "subscriptions"));
+      onSnapshot(qSubs, (snapshot) => {
+        allSubscriptions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderApp();
+      }, (err) => {
+        console.warn("Błąd ładowania subskrypcji:", err);
       });
     }
 
@@ -1358,6 +1404,51 @@
       }
     }
 
+    // --- SUBSKRYPCJE LOGIKA ---
+    function getSubscriberCount(authorUid) {
+      return allSubscriptions.filter(s => s.authorUid === authorUid).length;
+    }
+
+    function isSubscribedTo(authorUid) {
+      if (!currentUser) return false;
+      return allSubscriptions.some(s => s.subscriberUid === currentUser.uid && s.authorUid === authorUid);
+    }
+
+    window.toggleSubscribe = async (authorUid) => {
+      if (!currentUser) {
+        alert("Zaloguj się, aby subskrybować kanały!");
+        openLoginModal();
+        return;
+      }
+      if (currentUser.uid === authorUid) {
+        alert("Nie możesz subskrybować własnego kanału!");
+        return;
+      }
+
+      const subId = `${currentUser.uid}_${authorUid}`;
+      const existing = allSubscriptions.find(s => s.subscriberUid === currentUser.uid && s.authorUid === authorUid);
+
+      try {
+        if (existing) {
+          await deleteDoc(doc(db, "subscriptions", subId));
+        } else {
+          await setDoc(doc(db, "subscriptions", subId), {
+            subscriberUid: currentUser.uid,
+            authorUid: authorUid,
+            createdAt: serverTimestamp()
+          });
+        }
+      } catch (e) {
+        alert("Błąd subskrypcji: " + e.message);
+      }
+    };
+
+    window.subscribeToCurrentLongAuthor = () => {
+      if (currentLongVideo && currentLongVideo.authorUid) {
+        window.toggleSubscribe(currentLongVideo.authorUid);
+      }
+    };
+
     async function renderPublicProfile(authorUid) {
       window.lastRenderedAuthorUid = authorUid;
       const userVideos = allVideos.filter(v => v.authorUid === authorUid);
@@ -1389,7 +1480,21 @@
         ? `${escapeHtml(authorName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
         : escapeHtml(authorName);
       document.getElementById("pubProfileHandle").textContent = authorHandle;
-      document.getElementById("pubProfileStats").textContent = `${userVideos.length} opublikowanych filmów`;
+      
+      const subCount = getSubscriberCount(authorUid);
+      document.getElementById("pubProfileStats").textContent = `${userVideos.length} opublikowanych filmów • ${subCount} subskrybentów`;
+
+      const subBtn = document.getElementById("pubProfileSubBtn");
+      if (subBtn) {
+        if (currentUser && currentUser.uid === authorUid) {
+          subBtn.style.display = "none";
+        } else {
+          subBtn.style.display = "inline-flex";
+          const subscribed = isSubscribedTo(authorUid);
+          subBtn.textContent = subscribed ? "Subskrybowany ✓" : "Subskrybuj";
+          subBtn.className = `icon-btn ${subscribed ? 'btn-subscribed' : 'btn-sub'}`;
+        }
+      }
 
       const grid = document.getElementById("pubProfileVideosGrid");
       if (userVideos.length === 0) {
@@ -1523,21 +1628,29 @@
         const likedBy = video.likedBy || [];
         const isLiked = myId && likedBy.includes(myId);
         const likeCount = likedBy.length || video.likes || 0;
+        const authorSubbed = video.authorUid ? isSubscribedTo(video.authorUid) : false;
 
         return `
           <div class="short-card" data-id="${video.id}">
             <video src="${video.videoUrl}" loop playsinline preload="metadata"></video>
             <div class="video-interaction-layer"></div>
             <div class="short-overlay">
-              <div class="short-author" onclick="goToAuthorProfileByHandle('${video.authorHandle}')">
-                <div class="avatar">${video.authorName[0].toUpperCase()}</div>
-                <div>
-                  <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px;">
-                    ${escapeHtml(video.authorName)}
-                    ${video.isVerified ? '<span class="verified-badge" title="Zweryfikowany">✓</span>' : ''}
+              <div class="short-author-row">
+                <div class="short-author" onclick="goToAuthorProfileByHandle('${video.authorHandle}')">
+                  <div class="avatar">${video.authorName[0].toUpperCase()}</div>
+                  <div>
+                    <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px;">
+                      ${escapeHtml(video.authorName)}
+                      ${video.isVerified ? '<span class="verified-badge" title="Zweryfikowany">✓</span>' : ''}
+                    </div>
+                    <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(video.authorHandle)}</div>
                   </div>
-                  <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(video.authorHandle)}</div>
                 </div>
+                ${currentUser && currentUser.uid === video.authorUid ? '' : `
+                  <button class="icon-btn ${authorSubbed ? 'btn-subscribed' : 'btn-sub'}" onclick="toggleSubscribe('${video.authorUid}')" style="height:28px; padding:0 10px; border-radius:99px; font-size:11px;">
+                    ${authorSubbed ? 'Subskrybowany' : 'Subskrybuj'}
+                  </button>
+                `}
               </div>
               <div class="short-title">${escapeHtml(video.title)}</div>
               <div class="short-desc">${escapeHtml(video.description || '')}</div>
@@ -1669,6 +1782,18 @@
         : escapeHtml(video.authorName);
       document.getElementById("longAuthorHandle").textContent = video.authorHandle;
       
+      const subBtn = document.getElementById("longSubscribeBtn");
+      if (subBtn) {
+        if (currentUser && currentUser.uid === video.authorUid) {
+          subBtn.style.display = "none";
+        } else {
+          subBtn.style.display = "inline-flex";
+          const subscribed = isSubscribedTo(video.authorUid);
+          subBtn.textContent = subscribed ? "Subskrybowany ✓" : "Subskrybuj";
+          subBtn.className = `icon-btn ${subscribed ? 'btn-subscribed' : 'btn-sub'}`;
+        }
+      }
+
       const likedBy = video.likedBy || [];
       const likeCount = likedBy.length || video.likes || 0;
       const isLiked = currentUser && likedBy.includes(currentUser.uid);
@@ -2110,7 +2235,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    initVideosFeed();
+    initDataFeeds();
   </script>
 </body>
 </html>
