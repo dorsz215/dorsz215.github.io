@@ -352,6 +352,8 @@
       font-size: 13px;
       border: 1.5px solid rgba(255, 255, 255, 0.35);
       flex-shrink: 0;
+      background-size: cover;
+      background-position: center;
     }
 
     .verified-badge {
@@ -730,7 +732,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       max-height: 88dvh;
       overflow-y: auto;
       padding: 18px;
@@ -1045,11 +1047,11 @@
       <form onsubmit="handleRegisterEmail(event)">
         <div class="form-group">
           <label>Twój Nick (Nazwa wyświetlana)</label>
-          <input type="text" id="regDisplayName" placeholder="Np. JanKowalski" required />
+          <input type="text" id="regDisplayName" placeholder="Np. dorsz215alt" required />
         </div>
         <div class="form-group">
           <label>Twój unikalny @ (Handle bez spacji)</label>
-          <input type="text" id="regHandle" placeholder="Np. @jankowalski" required />
+          <input type="text" id="regHandle" placeholder="Np. @dorsz215alt" required />
         </div>
         <div class="form-group">
           <label>E-mail</label>
@@ -1069,7 +1071,7 @@
     </div>
   </div>
 
-  <!-- PROFILE / LOGGED IN MODAL -->
+  <!-- PROFILE / ACCOUNT MODAL -->
   <div id="profileModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -1087,26 +1089,43 @@
         </div>
       </div>
 
-      <div style="margin-bottom: 12px;">
-        <button onclick="goToMyPublicProfile()" class="icon-btn" style="width:100%; justify-content:center; height:38px; background:rgba(255,255,255,0.08);">
-          👤 Otwórz mój publiczny profil
-        </button>
+      <!-- EDYCJA PROFILU (LINK AVATARA) -->
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Link do zdjęcia profilowego (Avatar URL)</label>
+        <input type="url" id="profileAvatarInput" placeholder="https://..." onchange="updateMyAvatarUrl(this.value)" />
       </div>
 
-      <div id="adminPanel" style="display:none; margin-bottom:16px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.07); padding:12px; border-radius:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
-          <strong style="font-size:12px; color:var(--verified);">🛡️ Panel Założyciela (Dorsz215PL)</strong>
-          <span class="badge-admin">ZWERYFIKOWANY</span>
-        </div>
-        <p style="font-size:12px; color:#d4d4d8; margin-bottom:10px;">
-          Filmy zgłoszone przez społeczność:
-        </p>
-        <div id="reportedVideosList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div style="display:flex; gap:8px; margin-bottom: 12px;">
+        <button onclick="goToMyPublicProfile()" class="icon-btn" style="flex:1; justify-content:center; height:38px; background:rgba(255,255,255,0.08);">
+          👤 Mój Profil
+        </button>
+        <button id="openAdminModalBtn" onclick="openAdminPanel()" class="icon-btn btn-primary" style="display:none; flex:1; justify-content:center; height:38px;">
+          🛡️ Panel Admina
+        </button>
       </div>
 
       <button onclick="logoutUser()" class="icon-btn" style="width:100%; justify-content:center; background:#3f1116; height:40px;">
         Wyloguj się
       </button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL MODAL -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3>🛡️ Panel Administratora</h3>
+        <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+        Zarządzaj zgłoszeniami filmów oraz uprawnieniami (rangami) użytkowników.
+      </div>
+
+      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Zgłoszone filmy</h4>
+      <div id="adminReportedList" style="display:flex; flex-direction:column; gap:8px; max-height: 180px; overflow-y: auto; margin-bottom: 16px;"></div>
+
+      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Użytkownicy i Rangi (Zweryfikowany ✓)</h4>
+      <div id="adminUsersList" style="display:flex; flex-direction:column; gap:8px; max-height: 220px; overflow-y: auto;"></div>
     </div>
   </div>
 
@@ -1172,6 +1191,7 @@
 
     let allVideos = [];
     let allSubscriptions = [];
+    let allUsers = [];
     let currentMode = "short"; // "short", "long", "profile"
     let currentLongVideo = null;
     let activeShortForComments = null;
@@ -1195,6 +1215,7 @@
             displayName: defaultName,
             handle: defaultHandle,
             email: user.email,
+            avatarUrl: "",
             isVerified: isFounder ? true : false
           });
           userSnap = await getDoc(userDocRef);
@@ -1207,6 +1228,7 @@
             email: user.email,
             displayName: isFounder ? "Dorsz215PL" : (data.displayName || "Użytkownik"),
             handle: isFounder ? "@dorsz215pl" : (data.handle || ("@" + user.email.split("@")[0])),
+            avatarUrl: data.avatarUrl || "",
             isFounder: isFounder,
             isVerified: isFounder ? true : (data.isVerified === true)
           };
@@ -1220,6 +1242,7 @@
         email: user.email,
         displayName: isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]),
         handle: isFounder ? "@dorsz215pl" : ("@" + user.email.split("@")[0]),
+        avatarUrl: "",
         isFounder: isFounder,
         isVerified: isFounder ? true : false
       };
@@ -1228,7 +1251,6 @@
     onAuthStateChanged(auth, async (user) => {
       currentUser = await getUserProfile(user);
       updateAuthUI();
-      renderReportedAdminList();
       renderApp();
     });
 
@@ -1238,11 +1260,20 @@
       const profileDisplayName = document.getElementById("profileDisplayName");
       const profileHandle = document.getElementById("profileHandle");
       const profileEmail = document.getElementById("profileEmail");
-      const adminPanel = document.getElementById("adminPanel");
+      const adminBtn = document.getElementById("openAdminModalBtn");
+      const avatarInput = document.getElementById("profileAvatarInput");
 
       if (currentUser) {
         authLabel.textContent = currentUser.displayName;
-        if (profileAvatar) profileAvatar.textContent = currentUser.displayName[0].toUpperCase();
+        if (profileAvatar) {
+          if (currentUser.avatarUrl) {
+            profileAvatar.style.backgroundImage = `url('${currentUser.avatarUrl}')`;
+            profileAvatar.textContent = "";
+          } else {
+            profileAvatar.style.backgroundImage = "none";
+            profileAvatar.textContent = currentUser.displayName[0].toUpperCase();
+          }
+        }
         if (profileDisplayName) {
           profileDisplayName.innerHTML = currentUser.isVerified
             ? `${escapeHtml(currentUser.displayName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
@@ -1250,9 +1281,10 @@
         }
         if (profileHandle) profileHandle.textContent = currentUser.handle;
         if (profileEmail) profileEmail.textContent = currentUser.email;
+        if (avatarInput) avatarInput.value = currentUser.avatarUrl || "";
 
-        if (adminPanel) {
-          adminPanel.style.display = currentUser.isFounder ? "block" : "none";
+        if (adminBtn) {
+          adminBtn.style.display = (currentUser.isFounder || currentUser.email === FOUNDER_EMAIL) ? "inline-flex" : "none";
         }
       } else {
         authLabel.textContent = "Zaloguj";
@@ -1267,7 +1299,6 @@
         allVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         parseUrlHash();
         renderApp();
-        renderReportedAdminList();
       }, (err) => {
         console.warn("Błąd ładowania filmów:", err);
         allVideos = [];
@@ -1281,6 +1312,15 @@
         renderApp();
       }, (err) => {
         console.warn("Błąd ładowania subskrypcji:", err);
+      });
+
+      // 3. Użytkownicy (do panelu admina i rang)
+      const qUsers = query(collection(db, "users"));
+      onSnapshot(qUsers, (snapshot) => {
+        allUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        renderAdminPanelLists();
+      }, (err) => {
+        console.warn("Błąd ładowania użytkowników:", err);
       });
     }
 
@@ -1404,7 +1444,7 @@
       }
     }
 
-    // --- SUBSKRYPCJE LOGIKA ---
+    // --- SUBSKRYPCJE ---
     function getSubscriberCount(authorUid) {
       return allSubscriptions.filter(s => s.authorUid === authorUid).length;
     }
@@ -1449,6 +1489,19 @@
       }
     };
 
+    // --- ZMIANA AVATARA URL ---
+    window.updateMyAvatarUrl = async (url) => {
+      if (!currentUser) return;
+      try {
+        await updateDoc(doc(db, "users", currentUser.uid), { avatarUrl: url.trim() });
+        currentUser.avatarUrl = url.trim();
+        updateAuthUI();
+        alert("Zaktualizowano zdjęcie profilowe!");
+      } catch (e) {
+        alert("Błąd aktualizacji awatara: " + e.message);
+      }
+    };
+
     async function renderPublicProfile(authorUid) {
       window.lastRenderedAuthorUid = authorUid;
       const userVideos = allVideos.filter(v => v.authorUid === authorUid);
@@ -1456,26 +1509,29 @@
       let authorName = "Twórca VID MEDIA";
       let authorHandle = "@tworca";
       let isVerified = false;
+      let avatarUrl = "";
 
-      if (userVideos.length > 0) {
+      const uObj = allUsers.find(u => u.uid === authorUid);
+      if (uObj) {
+        authorName = uObj.displayName;
+        authorHandle = uObj.handle;
+        isVerified = uObj.isVerified;
+        avatarUrl = uObj.avatarUrl || "";
+      } else if (userVideos.length > 0) {
         authorName = userVideos[0].authorName;
         authorHandle = userVideos[0].authorHandle;
         isVerified = userVideos[0].isVerified;
-      } else {
-        try {
-          const uDoc = await getDoc(doc(db, "users", authorUid));
-          if (uDoc.exists()) {
-            const d = uDoc.data();
-            authorName = d.displayName || authorName;
-            authorHandle = d.handle || authorHandle;
-            isVerified = d.isVerified || false;
-          }
-        } catch (e) {
-          console.warn("Błąd pobierania autora:", e);
-        }
       }
 
-      document.getElementById("pubProfileAvatar").textContent = authorName[0].toUpperCase();
+      const pubAvatar = document.getElementById("pubProfileAvatar");
+      if (avatarUrl) {
+        pubAvatar.style.backgroundImage = `url('${avatarUrl}')`;
+        pubAvatar.textContent = "";
+      } else {
+        pubAvatar.style.backgroundImage = "none";
+        pubAvatar.textContent = authorName[0].toUpperCase();
+      }
+
       document.getElementById("pubProfileName").innerHTML = isVerified
         ? `${escapeHtml(authorName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
         : escapeHtml(authorName);
@@ -1527,12 +1583,13 @@
     };
 
     window.goToAuthorProfileByHandle = (handle) => {
-      const found = allVideos.find(v => v.authorHandle === handle);
-      if (found && found.authorUid) {
+      const found = allUsers.find(u => u.handle === handle) || allVideos.find(v => v.authorHandle === handle);
+      const uid = found ? (found.uid || found.authorUid) : null;
+      if (uid) {
         currentMode = "profile";
-        updateUrlHash("profile", found.authorUid);
+        updateUrlHash("profile", uid);
         applyModeUI();
-        renderPublicProfile(found.authorUid);
+        renderPublicProfile(uid);
       } else {
         alert("Nie znaleziono profilu tego twórcy.");
       }
@@ -1547,7 +1604,62 @@
       renderPublicProfile(currentUser.uid);
     };
 
-    // --- PRECYZYJNA OBSŁUGA INTERAKCJI WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
+    // --- PANEL ADMINA ---
+    window.openAdminPanel = () => {
+      closeModal("profileModal");
+      document.getElementById("adminModal").classList.add("open");
+      renderAdminPanelLists();
+    };
+
+    function renderAdminPanelLists() {
+      const reportedBox = document.getElementById("adminReportedList");
+      const usersBox = document.getElementById("adminUsersList");
+      if (!reportedBox || !usersBox) return;
+
+      // Zgłoszone filmy
+      const flagged = allVideos.filter(v => (v.reports || 0) > 0);
+      if (flagged.length === 0) {
+        reportedBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
+      } else {
+        reportedBox.innerHTML = flagged.map(v => `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px; gap:8px;">
+            <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+              <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.) od ${escapeHtml(v.authorName)}
+            </div>
+            <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
+          </div>
+        `).join("");
+      }
+
+      // Lista użytkowników do zarządzania rangami
+      if (allUsers.length === 0) {
+        usersBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
+      } else {
+        usersBox.innerHTML = allUsers.map(u => `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
+            <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+              <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
+              ${u.isVerified ? '<span class="badge-admin">Zweryfikowany ✓</span>' : ''}
+            </div>
+            <button onclick="toggleUserVerification('${u.uid}', ${!u.isVerified})" class="icon-btn" style="height:28px; font-size:11px; background:${u.isVerified ? '#3f1116' : '#0369a1'}; flex-shrink:0;">
+              ${u.isVerified ? 'Odbierz ✓' : 'Nadaj ✓'}
+            </button>
+          </div>
+        `).join("");
+      }
+    }
+
+    window.toggleUserVerification = async (targetUid, newStatus) => {
+      if (!currentUser || !currentUser.isFounder) return;
+      try {
+        await updateDoc(doc(db, "users", targetUid), { isVerified: newStatus });
+        alert("Zaktualizowano rangę użytkownika!");
+      } catch (e) {
+        alert("Błąd zmiany rangi: " + e.message);
+      }
+    };
+
+    // --- INTERAKCJE WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
     function attachVideoInteractions(cardEl, videoEl, videoId, isShort = true) {
       let lastClick = 0;
       const layer = cardEl.querySelector(isShort ? '.video-interaction-layer' : '#longInteractionLayer');
@@ -1630,20 +1742,27 @@
         const likeCount = likedBy.length || video.likes || 0;
         const authorSubbed = video.authorUid ? isSubscribedTo(video.authorUid) : false;
 
+        // Pobieramy aktualne dane twórcy z bazy (np. zmieniony avatar/nazwa)
+        const authorObj = allUsers.find(u => u.uid === video.authorUid);
+        const authorName = authorObj ? authorObj.displayName : video.authorName;
+        const authorHandle = authorObj ? authorObj.handle : video.authorHandle;
+        const authorVerified = authorObj ? authorObj.isVerified : video.isVerified;
+        const authorAvatarUrl = authorObj ? authorObj.avatarUrl : "";
+
         return `
           <div class="short-card" data-id="${video.id}">
             <video src="${video.videoUrl}" loop playsinline preload="metadata"></video>
             <div class="video-interaction-layer"></div>
             <div class="short-overlay">
               <div class="short-author-row">
-                <div class="short-author" onclick="goToAuthorProfileByHandle('${video.authorHandle}')">
-                  <div class="avatar">${video.authorName[0].toUpperCase()}</div>
+                <div class="short-author" onclick="goToAuthorProfileByHandle('${authorHandle}')">
+                  <div class="avatar" ${authorAvatarUrl ? `style="background-image: url('${authorAvatarUrl}')"` : ''}>${!authorAvatarUrl ? authorName[0].toUpperCase() : ''}</div>
                   <div>
                     <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px;">
-                      ${escapeHtml(video.authorName)}
-                      ${video.isVerified ? '<span class="verified-badge" title="Zweryfikowany">✓</span>' : ''}
+                      ${escapeHtml(authorName)}
+                      ${authorVerified ? '<span class="verified-badge" title="Zweryfikowany">✓</span>' : ''}
                     </div>
-                    <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(video.authorHandle)}</div>
+                    <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(authorHandle)}</div>
                   </div>
                 </div>
                 ${currentUser && currentUser.uid === video.authorUid ? '' : `
@@ -1747,6 +1866,10 @@
       upNext.innerHTML = longList.map(v => {
         const likedBy = v.likedBy || [];
         const likeCount = likedBy.length || v.likes || 0;
+        const authorObj = allUsers.find(u => u.uid === v.authorUid);
+        const aName = authorObj ? authorObj.displayName : v.authorName;
+        const aVer = authorObj ? authorObj.isVerified : v.isVerified;
+
         return `
           <div class="up-next-card" onclick="selectLongVideo('${v.id}')">
             <div class="up-next-thumb">
@@ -1754,7 +1877,7 @@
             </div>
             <div class="up-next-info">
               <h4>${escapeHtml(v.title)}</h4>
-              <p>${escapeHtml(v.authorName)} ${v.isVerified ? '✓' : ''}</p>
+              <p>${escapeHtml(aName)} ${aVer ? '✓' : ''}</p>
               <p>❤️ ${likeCount} • Zero Reklam</p>
             </div>
           </div>
@@ -1771,16 +1894,30 @@
       }
       document.getElementById("longVideoTitle").textContent = video.title;
       
+      const authorObj = allUsers.find(u => u.uid === video.authorUid);
+      const authorName = authorObj ? authorObj.displayName : video.authorName;
+      const authorHandle = authorObj ? authorObj.handle : video.authorHandle;
+      const authorVerified = authorObj ? authorObj.isVerified : video.isVerified;
+      const authorAvatarUrl = authorObj ? authorObj.avatarUrl : "";
+
       const authorBox = document.getElementById("longVideoAuthorBox");
       if (authorBox) {
-        authorBox.onclick = () => goToAuthorProfileByHandle(video.authorHandle);
+        authorBox.onclick = () => goToAuthorProfileByHandle(authorHandle);
       }
 
-      document.getElementById("longAuthorAvatar").textContent = video.authorName[0].toUpperCase();
-      document.getElementById("longAuthorName").innerHTML = video.isVerified
-        ? `${escapeHtml(video.authorName)} <span class="verified-badge">✓</span>`
-        : escapeHtml(video.authorName);
-      document.getElementById("longAuthorHandle").textContent = video.authorHandle;
+      const longAvatar = document.getElementById("longAuthorAvatar");
+      if (authorAvatarUrl) {
+        longAvatar.style.backgroundImage = `url('${authorAvatarUrl}')`;
+        longAvatar.textContent = "";
+      } else {
+        longAvatar.style.backgroundImage = "none";
+        longAvatar.textContent = authorName[0].toUpperCase();
+      }
+
+      document.getElementById("longAuthorName").innerHTML = authorVerified
+        ? `${escapeHtml(authorName)} <span class="verified-badge">✓</span>`
+        : escapeHtml(authorName);
+      document.getElementById("longAuthorHandle").textContent = authorHandle;
       
       const subBtn = document.getElementById("longSubscribeBtn");
       if (subBtn) {
@@ -1838,7 +1975,7 @@
       }
     };
 
-    // --- OBSŁUGA KLAWIATURY (SPACJA, STRZAŁKI, F, M) ---
+    // --- KLESKA / KLAWISZE ---
     window.addEventListener("keydown", (e) => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
 
@@ -1964,11 +2101,11 @@
       const target = allVideos.find(v => v.id === id);
       if (!target) return;
       target.reports = (target.reports || 0) + 1;
-      alert("Dziękujemy! Zgłoszenie zostało przesłane do administratora Dorsz215PL.");
+      alert("Dziękujemy! Zgłoszenie zostało przesłane do panelu administratora.");
       try {
         await updateDoc(doc(db, "videos", id), { reports: target.reports });
       } catch (e) { console.error(e); }
-      renderReportedAdminList();
+      renderAdminPanelLists();
     };
 
     window.reportCurrentLong = () => {
@@ -1981,6 +2118,7 @@
       try {
         await deleteDoc(doc(db, "videos", id));
         alert("Film został usunięty.");
+        renderAdminPanelLists();
       } catch (e) {
         alert("Błąd podczas usuwania: " + e.message);
       }
@@ -1989,24 +2127,6 @@
     window.adminDeleteCurrentLong = () => {
       if (currentLongVideo) window.deleteVideoById(currentLongVideo.id);
     };
-
-    function renderReportedAdminList() {
-      const box = document.getElementById("reportedVideosList");
-      if (!box) return;
-      const flagged = allVideos.filter(v => (v.reports || 0) > 0);
-      if (flagged.length === 0) {
-        box.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
-        return;
-      }
-      box.innerHTML = flagged.map(v => `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px; gap:8px;">
-          <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-            <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.)
-          </div>
-          <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
-        </div>
-      `).join("");
-    }
 
     window.openUploadModal = () => {
       if (!currentUser) {
@@ -2100,6 +2220,7 @@
             displayName: defaultName,
             handle: defaultHandle,
             email: res.user.email,
+            avatarUrl: "",
             isVerified: isFounder ? true : false
           });
         }
@@ -2144,6 +2265,7 @@
           displayName: isFounder ? "Dorsz215PL" : displayName,
           handle: isFounder ? "@dorsz215pl" : handle,
           email,
+          avatarUrl: "",
           isVerified: isFounder ? true : false
         });
         closeModal("registerModal");
