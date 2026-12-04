@@ -689,6 +689,19 @@
       font-weight: 700;
     }
 
+    .auth-switch-text {
+      font-size: 12px;
+      text-align: center;
+      margin-top: 12px;
+      color: var(--text-muted);
+    }
+
+    .auth-switch-text span {
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     @media (max-width: 640px) {
       .brand-text span {
         display: none;
@@ -730,7 +743,7 @@
       <button class="icon-btn btn-primary" onclick="openUploadModal()" title="Dodaj wideo">
         ➕ <span class="btn-label">Dodaj</span>
       </button>
-      <button id="authBtn" class="icon-btn" onclick="openAuthModal()" title="Konto">
+      <button id="authBtn" class="icon-btn" onclick="openLoginModal()" title="Konto">
         👤 <span class="btn-label" id="authBtnLabel">Zaloguj</span>
       </button>
     </div>
@@ -844,67 +857,103 @@
     </div>
   </div>
 
-  <!-- AUTH & PROFILE / ADMIN MODAL -->
-  <div id="authModal" class="modal-backdrop">
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="authModalTitle">Konto VID MEDIA</h3>
-        <button class="close-btn" onclick="closeModal('authModal')">✕</button>
+        <h3>Zaloguj się do VID MEDIA</h3>
+        <button class="close-btn" onclick="closeModal('loginModal')">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+        Zaloguj się, aby oglądać, lajkować i publikować materiały.
+      </p>
+      <button onclick="loginWithGoogle()" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:42px; margin-bottom:14px;">
+        Kontynuuj przez Google
+      </button>
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+      <form onsubmit="handleLoginEmail(event)">
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="loginEmailInput" placeholder="twoj@email.pl" required />
+        </div>
+        <div class="form-group">
+          <label>Hasło</label>
+          <input type="password" id="loginPasswordInput" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:38px;">Zaloguj się</button>
+      </form>
+      <div class="auth-switch-text">
+        Nie masz konta? <span onclick="switchToRegisterModal()">Zarejestruj się</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER MODAL -->
+  <div id="registerModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Utwórz konto w VID MEDIA</h3>
+        <button class="close-btn" onclick="closeModal('registerModal')">✕</button>
+      </div>
+      <form onsubmit="handleRegisterEmail(event)">
+        <div class="form-group">
+          <label>Twój Nick (Nazwa wyświetlana)</label>
+          <input type="text" id="regDisplayName" placeholder="Np. JanKowalski" required />
+        </div>
+        <div class="form-group">
+          <label>Twój unikalny @ (Handle bez spacji)</label>
+          <input type="text" id="regHandle" placeholder="Np. @jankowalski" required />
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="regEmail" placeholder="twoj@email.pl" required />
+        </div>
+        <div class="form-group">
+          <label>Hasło (min. 6 znaków)</label>
+          <input type="password" id="regPassword" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:42px; margin-top:6px;">
+          Zarejestruj się
+        </button>
+      </form>
+      <div class="auth-switch-text">
+        Masz już konto? <span onclick="switchToLoginModal()">Zaloguj się</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE / LOGGED IN MODAL -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Twój profil VID MEDIA</h3>
+        <button class="close-btn" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; background:rgba(255,255,255,0.04); padding:12px; border-radius:12px;">
+        <div class="avatar" id="profileAvatar" style="width:46px; height:46px; font-size:18px;">U</div>
+        <div style="min-width:0;">
+          <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:6px;" id="profileDisplayName">
+            Użytkownik
+          </div>
+          <div style="font-size:12px; color:var(--text-muted);" id="profileHandle">@uzytkownik</div>
+          <div style="font-size:11px; color:#71717a; overflow:hidden; text-overflow:ellipsis;" id="profileEmail"></div>
+        </div>
       </div>
 
-      <!-- LOGGED OUT VIEW -->
-      <div id="loggedOutSection">
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-          Zaloguj się, aby publikować filmy, lajkować i komentować. Zero reklam, zero zbierania danych.
+      <div id="adminPanel" style="display:none; margin-bottom:16px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.07); padding:12px; border-radius:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+          <strong style="font-size:12px; color:var(--verified);">🛡️ Panel Założyciela (Dorsz215PL)</strong>
+          <span class="badge-admin">ZWERYFIKOWANY</span>
+        </div>
+        <p style="font-size:12px; color:#d4d4d8; margin-bottom:10px;">
+          Filmy zgłoszone przez społeczność:
         </p>
-        <button onclick="loginWithGoogle()" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:42px; margin-bottom:14px;">
-          Kontynuuj przez Google
-        </button>
-        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
-        <form onsubmit="loginWithEmail(event)">
-          <div class="form-group">
-            <label>E-mail</label>
-            <input type="email" id="loginEmail" placeholder="twoj@email.pl" required />
-          </div>
-          <div class="form-group">
-            <label>Hasło (min. 6 znaków)</label>
-            <input type="password" id="loginPassword" placeholder="••••••••" required />
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button type="submit" class="icon-btn" style="flex:1; justify-content:center; height:38px;">Zaloguj</button>
-            <button type="button" onclick="registerWithEmail()" class="icon-btn" style="flex:1; justify-content:center; height:38px;">Załóż konto</button>
-          </div>
-        </form>
+        <div id="reportedVideosList" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 
-      <!-- LOGGED IN VIEW -->
-      <div id="loggedInSection" style="display:none;">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; background:rgba(255,255,255,0.04); padding:12px; border-radius:12px;">
-          <div class="avatar" id="profileAvatar" style="width:46px; height:46px; font-size:18px;">U</div>
-          <div style="min-width:0;">
-            <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:6px;" id="profileDisplayName">
-              Użytkownik
-            </div>
-            <div style="font-size:12px; color:var(--text-muted);" id="profileHandle">@uzytkownik</div>
-            <div style="font-size:11px; color:#71717a; overflow:hidden; text-overflow:ellipsis;" id="profileEmail"></div>
-          </div>
-        </div>
-
-        <div id="adminPanel" style="display:none; margin-bottom:16px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.07); padding:12px; border-radius:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
-            <strong style="font-size:12px; color:var(--verified);">🛡️ Panel Założyciela (Dorsz215PL)</strong>
-            <span class="badge-admin">ZWERYFIKOWANY</span>
-          </div>
-          <p style="font-size:12px; color:#d4d4d8; margin-bottom:10px;">
-            Filmy zgłoszone przez społeczność:
-          </p>
-          <div id="reportedVideosList" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
-
-        <button onclick="logoutUser()" class="icon-btn" style="width:100%; justify-content:center; background:#3f1116; height:40px;">
-          Wyloguj się
-        </button>
-      </div>
+      <button onclick="logoutUser()" class="icon-btn" style="width:100%; justify-content:center; background:#3f1116; height:40px;">
+        Wyloguj się
+      </button>
     </div>
   </div>
 
@@ -933,6 +982,7 @@
       signInWithPopup,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
+      updateProfile,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -941,6 +991,8 @@
       collection,
       addDoc,
       doc,
+      setDoc,
+      getDoc,
       updateDoc,
       deleteDoc,
       query,
@@ -974,7 +1026,8 @@
     let searchQuery = "";
     let isInternalNavigation = false;
 
-    function getUserProfile(user) {
+    // Pobieranie dodatkowych danych profilu (nick, handle) z Firestore lub Auth
+    async function getUserProfile(user) {
       if (!user) return null;
       if (user.email && user.email.toLowerCase() === FOUNDER_EMAIL) {
         return {
@@ -986,20 +1039,39 @@
           isVerified: true
         };
       }
+
+      // Sprawdzamy w bazie Firestore, czy użytkownik ustawił swój własny nick/handle
+      try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userSnap = await getDoc(userDocRef);
+        if (userSnap.exists()) {
+          const data = userSnap.data();
+          return {
+            uid: user.uid,
+            email: user.email,
+            displayName: data.displayName || user.displayName || "Użytkownik",
+            handle: data.handle || ("@" + user.email.split("@")[0]),
+            isFounder: false,
+            isVerified: false
+          };
+        }
+      } catch (e) {
+        console.warn("Błąd pobierania profilu:", e);
+      }
+
       const baseName = user.displayName || user.email.split("@")[0];
-      const cleanHandle = "@" + baseName.toLowerCase().replace(/[^a-z0-9_]/g, "");
       return {
         uid: user.uid,
         email: user.email,
         displayName: baseName,
-        handle: cleanHandle,
+        handle: "@" + baseName.toLowerCase().replace(/[^a-z0-9_]/g, ""),
         isFounder: false,
         isVerified: false
       };
     }
 
-    onAuthStateChanged(auth, (user) => {
-      currentUser = getUserProfile(user);
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = await getUserProfile(user);
       updateAuthUI();
       renderReportedAdminList();
       renderApp();
@@ -1007,30 +1079,28 @@
 
     function updateAuthUI() {
       const authLabel = document.getElementById("authBtnLabel");
-      const loggedOut = document.getElementById("loggedOutSection");
-      const loggedIn = document.getElementById("loggedInSection");
+      const profileAvatar = document.getElementById("profileAvatar");
+      const profileDisplayName = document.getElementById("profileDisplayName");
+      const profileHandle = document.getElementById("profileHandle");
+      const profileEmail = document.getElementById("profileEmail");
       const adminPanel = document.getElementById("adminPanel");
 
       if (currentUser) {
         authLabel.textContent = currentUser.displayName;
-        loggedOut.style.display = "none";
-        loggedIn.style.display = "block";
-        document.getElementById("profileAvatar").textContent = currentUser.displayName[0].toUpperCase();
-        document.getElementById("profileDisplayName").innerHTML = currentUser.isVerified
-          ? `${currentUser.displayName} <span class="verified-badge" title="Zweryfikowany Twórca">✓</span>`
-          : currentUser.displayName;
-        document.getElementById("profileHandle").textContent = currentUser.handle;
-        document.getElementById("profileEmail").textContent = currentUser.email;
+        if (profileAvatar) profileAvatar.textContent = currentUser.displayName[0].toUpperCase();
+        if (profileDisplayName) {
+          profileDisplayName.innerHTML = currentUser.isVerified
+            ? `${escapeHtml(currentUser.displayName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
+            : escapeHtml(currentUser.displayName);
+        }
+        if (profileHandle) profileHandle.textContent = currentUser.handle;
+        if (profileEmail) profileEmail.textContent = currentUser.email;
 
-        if (currentUser.isFounder) {
-          adminPanel.style.display = "block";
-        } else {
-          adminPanel.style.display = "none";
+        if (adminPanel) {
+          adminPanel.style.display = currentUser.isFounder ? "block" : "none";
         }
       } else {
         authLabel.textContent = "Zaloguj";
-        loggedOut.style.display = "block";
-        loggedIn.style.display = "none";
       }
       if (currentLongVideo) renderLongPlayer(currentLongVideo);
     }
@@ -1050,7 +1120,7 @@
     }
 
     function parseUrlHash() {
-      const hash = window.location.hash; // np. #long/ID, #short/ID, #shorts, #filmy
+      const hash = window.location.hash;
       if (hash.includes("long/")) {
         const id = hash.split("long/")[1];
         const found = allVideos.find(v => v.id === id);
@@ -1220,7 +1290,6 @@
     function setupShortsAutoplay() {
       const container = document.getElementById("shortsView");
       const cards = document.querySelectorAll(".short-card");
-      const videos = document.querySelectorAll("#shortsView video");
       
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -1332,7 +1401,7 @@
     window.toggleLikeVideo = async (id) => {
       if (!currentUser) {
         alert("Zaloguj się, aby polubić film!");
-        openAuthModal();
+        openLoginModal();
         return;
       }
 
@@ -1467,7 +1536,7 @@
     window.openUploadModal = () => {
       if (!currentUser) {
         alert("Zaloguj się na swoje konto, aby publikować filmy w VID MEDIA!");
-        openAuthModal();
+        openLoginModal();
         return;
       }
       const modal = document.getElementById("uploadModal");
@@ -1518,9 +1587,23 @@
       }
     };
 
-    window.openAuthModal = () => {
-      const modal = document.getElementById("authModal");
-      if (modal) modal.classList.add("open");
+    // --- ZARZĄDZANIE MODALAMI LOGOWANIA I REJESTRACJI ---
+    window.openLoginModal = () => {
+      if (currentUser) {
+        document.getElementById("profileModal").classList.add("open");
+      } else {
+        document.getElementById("loginModal").classList.add("open");
+      }
+    };
+
+    window.switchToRegisterModal = () => {
+      document.getElementById("loginModal").classList.remove("open");
+      document.getElementById("registerModal").classList.add("open");
+    };
+
+    window.switchToLoginModal = () => {
+      document.getElementById("registerModal").classList.remove("open");
+      document.getElementById("loginModal").classList.add("open");
     };
 
     window.closeModal = (id) => {
@@ -1531,35 +1614,63 @@
     window.loginWithGoogle = async () => {
       try {
         const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-        closeModal("authModal");
+        const res = await signInWithPopup(auth, provider);
+        // Jeśli użytkownik loguje się przez Google po raz pierwszy, zapisujemy domyślny nick
+        const userDocRef = doc(db, "users", res.user.uid);
+        const userSnap = await getDoc(userDocRef);
+        if (!userSnap.exists()) {
+          const defaultName = res.user.displayName || res.user.email.split("@")[0];
+          const defaultHandle = "@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, "");
+          await setDoc(userDocRef, {
+            displayName: defaultName,
+            handle: defaultHandle,
+            email: res.user.email
+          });
+        }
+        closeModal("loginModal");
       } catch (e) {
         alert("Błąd logowania Google: " + e.message);
       }
     };
 
-    window.loginWithEmail = async (e) => {
+    window.handleLoginEmail = async (e) => {
       e.preventDefault();
-      const email = document.getElementById("loginEmail").value;
-      const pass = document.getElementById("loginPassword").value;
+      const email = document.getElementById("loginEmailInput").value;
+      const pass = document.getElementById("loginPasswordInput").value;
       try {
         await signInWithEmailAndPassword(auth, email, pass);
-        closeModal("authModal");
+        closeModal("loginModal");
       } catch (e) {
         alert("Błąd logowania: " + e.message);
       }
     };
 
-    window.registerWithEmail = async () => {
-      const email = document.getElementById("loginEmail").value;
-      const pass = document.getElementById("loginPassword").value;
-      if (!email || pass.length < 6) {
-        alert("Podaj poprawny e-mail oraz hasło (min. 6 znaków).");
+    window.handleRegisterEmail = async (e) => {
+      e.preventDefault();
+      const displayName = document.getElementById("regDisplayName").value.trim();
+      let handle = document.getElementById("regHandle").value.trim();
+      const email = document.getElementById("regEmail").value;
+      const pass = document.getElementById("regPassword").value;
+
+      if (!handle.startsWith("@")) {
+        handle = "@" + handle;
+      }
+
+      if (!displayName || handle.length < 3 || pass.length < 6) {
+        alert("Wypełnij poprawnie wszystkie pola (hasło min. 6 znaków).");
         return;
       }
+
       try {
-        await createUserWithEmailAndPassword(auth, email, pass);
-        closeModal("authModal");
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        // Zapisujemy niestandardowy nick i handle w bazie Firestore
+        await setDoc(doc(db, "users", cred.user.uid), {
+          displayName,
+          handle,
+          email
+        });
+        closeModal("registerModal");
+        alert("Konto zostało pomyślnie utworzone!");
       } catch (e) {
         alert("Błąd rejestracji: " + e.message);
       }
@@ -1567,7 +1678,7 @@
 
     window.logoutUser = async () => {
       await signOut(auth);
-      closeModal("authModal");
+      closeModal("profileModal");
     };
 
     window.toggleSearch = () => {
