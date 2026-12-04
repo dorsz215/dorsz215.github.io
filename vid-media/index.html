@@ -972,6 +972,7 @@
     let activeShortForComments = null;
     let currentUser = null;
     let searchQuery = "";
+    let isInternalNavigation = false;
 
     function getUserProfile(user) {
       if (!user) return null;
@@ -1049,7 +1050,7 @@
     }
 
     function parseUrlHash() {
-      const hash = window.location.hash;
+      const hash = window.location.hash; // np. #long/ID, #short/ID, #shorts, #filmy
       if (hash.includes("long/")) {
         const id = hash.split("long/")[1];
         const found = allVideos.find(v => v.id === id);
@@ -1057,6 +1058,10 @@
           currentLongVideo = found;
           currentMode = "long";
         }
+      } else if (hash.includes("short/")) {
+        const id = hash.split("short/")[1];
+        currentMode = "short";
+        setTimeout(() => scrollToShort(id), 100);
       } else if (hash === "#filmy" || hash === "#long") {
         currentMode = "long";
       } else {
@@ -1066,13 +1071,17 @@
     }
 
     function updateUrlHash(mode, videoId = null) {
+      isInternalNavigation = true;
       if (mode === "long" && videoId) {
         window.location.hash = `long/${videoId}`;
       } else if (mode === "long") {
         window.location.hash = `filmy`;
+      } else if (mode === "short" && videoId) {
+        window.location.hash = `short/${videoId}`;
       } else {
         window.location.hash = `shorts`;
       }
+      setTimeout(() => { isInternalNavigation = false; }, 50);
     }
 
     function applyModeUI() {
@@ -1115,8 +1124,9 @@
     };
 
     window.addEventListener("hashchange", () => {
-      parseUrlHash();
-      renderApp();
+      if (!isInternalNavigation) {
+        parseUrlHash();
+      }
     });
 
     function getFilteredVideos(type) {
@@ -1208,18 +1218,33 @@
     }
 
     function setupShortsAutoplay() {
+      const container = document.getElementById("shortsView");
+      const cards = document.querySelectorAll(".short-card");
       const videos = document.querySelectorAll("#shortsView video");
+      
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
+          const video = entry.target.querySelector("video");
           if (entry.isIntersecting && currentMode === "short") {
-            entry.target.play().catch(() => {});
+            if (video) video.play().catch(() => {});
+            const videoId = entry.target.getAttribute("data-id");
+            if (videoId) {
+              updateUrlHash("short", videoId);
+            }
           } else {
-            entry.target.pause();
+            if (video) video.pause();
           }
         });
-      }, { threshold: 0.65 });
+      }, { root: container, threshold: 0.65 });
 
-      videos.forEach(v => observer.observe(v));
+      cards.forEach(card => observer.observe(card));
+    }
+
+    function scrollToShort(id) {
+      const card = document.querySelector(`.short-card[data-id="${id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth' });
+      }
     }
 
     function renderLongSection(longList) {
@@ -1622,7 +1647,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Uruchomienie bazy danych po załadowaniu skryptu
     initVideosFeed();
   </script>
 </body>
