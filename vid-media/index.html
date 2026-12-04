@@ -1053,43 +1053,49 @@
 
     async function getUserProfile(user) {
       if (!user) return null;
-      if (user.email && user.email.toLowerCase() === FOUNDER_EMAIL) {
-        return {
-          uid: user.uid,
-          email: user.email,
-          displayName: "Dorsz215PL",
-          handle: "@dorsz215pl",
-          isFounder: true,
-          isVerified: true
-        };
-      }
+      const isFounder = user.email && user.email.toLowerCase() === FOUNDER_EMAIL;
 
       try {
         const userDocRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userDocRef);
+        let userSnap = await getDoc(userDocRef);
+
+        // Jeśli założyciel lub użytkownik nie ma jeszcze dokumentu w bazie, twórzmy go automatycznie z odpowiednimi uprawnieniami
+        if (!userSnap.exists()) {
+          const defaultName = isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]);
+          const defaultHandle = isFounder ? "@dorsz215pl" : ("@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, ""));
+          
+          await setDoc(userDocRef, {
+            displayName: defaultName,
+            handle: defaultHandle,
+            email: user.email,
+            isVerified: isFounder ? true : false
+          });
+          userSnap = await getDoc(userDocRef);
+        }
+
         if (userSnap.exists()) {
           const data = userSnap.data();
           return {
             uid: user.uid,
             email: user.email,
-            displayName: data.displayName || user.displayName || "Użytkownik",
-            handle: data.handle || ("@" + user.email.split("@")[0]),
-            isFounder: false,
-            isVerified: false
+            displayName: isFounder ? "Dorsz215PL" : (data.displayName || "Użytkownik"),
+            handle: isFounder ? "@dorsz215pl" : (data.handle || ("@" + user.email.split("@")[0])),
+            isFounder: isFounder,
+            // Sprawdzamy isVerified bezpośrednio z bazy danych (dla założyciela zawsze true)
+            isVerified: isFounder ? true : (data.isVerified === true)
           };
         }
       } catch (e) {
         console.warn("Błąd pobierania profilu:", e);
       }
 
-      const baseName = user.displayName || user.email.split("@")[0];
       return {
         uid: user.uid,
         email: user.email,
-        displayName: baseName,
-        handle: "@" + baseName.toLowerCase().replace(/[^a-z0-9_]/g, ""),
-        isFounder: false,
-        isVerified: false
+        displayName: isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]),
+        handle: isFounder ? "@dorsz215pl" : ("@" + user.email.split("@")[0]),
+        isFounder: isFounder,
+        isVerified: isFounder ? true : false
       };
     }
 
@@ -1401,7 +1407,7 @@
           if (entry.isIntersecting && currentMode === "short") {
             if (video) {
               if (lastActiveShortId !== videoId) {
-                video.currentTime = 0; // Reset na początek tylko przy zmianie filmu
+                video.currentTime = 0;
                 lastActiveShortId = videoId;
               }
               video.play().catch(() => {});
@@ -1766,13 +1772,16 @@
         const res = await signInWithPopup(auth, provider);
         const userDocRef = doc(db, "users", res.user.uid);
         const userSnap = await getDoc(userDocRef);
+        const isFounder = res.user.email && res.user.email.toLowerCase() === FOUNDER_EMAIL;
+
         if (!userSnap.exists()) {
-          const defaultName = res.user.displayName || res.user.email.split("@")[0];
-          const defaultHandle = "@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, "");
+          const defaultName = isFounder ? "Dorsz215PL" : (res.user.displayName || res.user.email.split("@")[0]);
+          const defaultHandle = isFounder ? "@dorsz215pl" : ("@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, ""));
           await setDoc(userDocRef, {
             displayName: defaultName,
             handle: defaultHandle,
-            email: res.user.email
+            email: res.user.email,
+            isVerified: isFounder ? true : false
           });
         }
         closeModal("loginModal");
@@ -1799,6 +1808,7 @@
       let handle = document.getElementById("regHandle").value.trim();
       const email = document.getElementById("regEmail").value;
       const pass = document.getElementById("regPassword").value;
+      const isFounder = email.toLowerCase() === FOUNDER_EMAIL;
 
       if (!handle.startsWith("@")) {
         handle = "@" + handle;
@@ -1812,9 +1822,10 @@
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
         await setDoc(doc(db, "users", cred.user.uid), {
-          displayName,
-          handle,
-          email
+          displayName: isFounder ? "Dorsz215PL" : displayName,
+          handle: isFounder ? "@dorsz215pl" : handle,
+          email,
+          isVerified: isFounder ? true : false
         });
         closeModal("registerModal");
         alert("Konto zostało pomyślnie utworzone!");
