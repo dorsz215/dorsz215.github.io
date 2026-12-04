@@ -277,6 +277,7 @@
       position: absolute;
       inset: 0;
       z-index: 5;
+      cursor: pointer;
     }
 
     .floating-double-tap-anim {
@@ -285,7 +286,7 @@
       color: var(--accent);
       animation: popHeart 0.6s ease-out forwards;
       pointer-events: none;
-      z-index: 20;
+      z-index: 25;
       transform: translate(-50%, -50%);
       filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6));
     }
@@ -1243,39 +1244,39 @@
       renderLongSection(longList);
     }
 
-    // --- OBSŁUGA INTERAKCJI WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
+    // --- PRECYZYJNA OBSŁUGA INTERAKCJI WIDEO (DOUBLE TAP + PLAY/PAUSE) ---
     function attachVideoInteractions(cardEl, videoEl, videoId, isShort = true) {
-      let lastTapTime = 0;
+      let lastClick = 0;
       const layer = cardEl.querySelector(isShort ? '.video-interaction-layer' : '#longInteractionLayer');
       if (!layer) return;
 
-      layer.addEventListener('click', (e) => {
-        const currentTime = new Date().getTime();
-        const tapLength = currentTime - lastTapTime;
-        
-        if (tapLength < 350 && tapLength > 0) {
-          // Double Tap wykryty!
-          e.preventDefault();
-          const rect = layer.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const width = rect.width;
+      layer.onclick = (e) => {
+        const now = Date.now();
+        const diff = now - lastClick;
 
-          if (x < width / 2) {
-            // Lewa strona -> -10 sekund
+        if (diff < 350 && diff > 0) {
+          // Double Tap!
+          e.stopPropagation();
+          const rect = layer.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          const halfWidth = rect.width / 2;
+
+          if (clickX < halfWidth) {
+            // Lewa strona -> -10s
             videoEl.currentTime = Math.max(0, videoEl.currentTime - 10);
             showFloatingIndicator(cardEl, "-10s");
           } else {
-            // Prawa strona -> +10 sekund i polubienie serduszkiem!
+            // Prawa strona -> +10s i serduszko
             videoEl.currentTime = Math.min(videoEl.duration || 999, videoEl.currentTime + 10);
             showFloatingHeart(cardEl, e.clientX - rect.left, e.clientY - rect.top);
             toggleLikeVideo(videoId);
           }
-          lastTapTime = 0;
+          lastClick = 0;
         } else {
-          // Pojedynczy tap -> Play / Pause
-          lastTapTime = currentTime;
+          // Pojedynczy klik (pauza / odtwarzanie)
+          lastClick = now;
           setTimeout(() => {
-            if (lastTapTime === currentTime) {
+            if (lastClick === now) {
               if (videoEl.paused) {
                 videoEl.play().catch(() => {});
               } else {
@@ -1284,7 +1285,7 @@
             }
           }, 350);
         }
-      });
+      };
     }
 
     function showFloatingHeart(container, x, y) {
@@ -1300,7 +1301,7 @@
     function showFloatingIndicator(container, text) {
       const ind = document.createElement('div');
       ind.className = 'floating-double-tap-anim';
-      ind.style.fontSize = '32px';
+      ind.style.fontSize = '28px';
       ind.style.color = '#fff';
       ind.style.background = 'rgba(0,0,0,0.6)';
       ind.style.padding = '8px 16px';
@@ -1376,7 +1377,6 @@
         `;
       }).join("");
 
-      // Podłączamy interakcje i autoplay do każdego Shorta
       document.querySelectorAll(".short-card").forEach(card => {
         const video = card.querySelector("video");
         const vId = card.getAttribute("data-id");
@@ -1388,6 +1388,8 @@
       setupShortsAutoplay();
     }
 
+    let lastActiveShortId = null;
+
     function setupShortsAutoplay() {
       const container = document.getElementById("shortsView");
       const cards = document.querySelectorAll(".short-card");
@@ -1395,9 +1397,15 @@
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           const video = entry.target.querySelector("video");
+          const videoId = entry.target.getAttribute("data-id");
           if (entry.isIntersecting && currentMode === "short") {
-            if (video) video.play().catch(() => {});
-            const videoId = entry.target.getAttribute("data-id");
+            if (video) {
+              if (lastActiveShortId !== videoId) {
+                video.currentTime = 0; // Reset na początek tylko przy zmianie filmu
+                lastActiveShortId = videoId;
+              }
+              video.play().catch(() => {});
+            }
             if (videoId) {
               updateUrlHash("short", videoId);
             }
@@ -1488,7 +1496,6 @@
           : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy. Bądź pierwszy!</p>`;
       }
 
-      // Podłączamy interakcje double tap do filmu długiego
       attachVideoInteractions(wrapper, player, video.id, false);
     }
 
@@ -1499,13 +1506,15 @@
         updateUrlHash("long", found.id);
         renderLongPlayer(found);
         const player = document.getElementById("mainLongPlayer");
-        if (player) player.play().catch(() => {});
+        if (player) {
+          player.currentTime = 0;
+          player.play().catch(() => {});
+        }
       }
     };
 
     // --- OBSŁUGA KLAWIATURY (SPACJA, STRZAŁKI, F, M) ---
     window.addEventListener("keydown", (e) => {
-      // Ignorujemy skróty, jeśli użytkownik pisze w polu tekstowym
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
 
       const activeVideo = currentMode === "short"
@@ -1802,7 +1811,6 @@
 
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        // Zapis z uprawnieniami w Firestore
         await setDoc(doc(db, "users", cred.user.uid), {
           displayName,
           handle,
