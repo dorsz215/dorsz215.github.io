@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>VID MEDIA — Zero Reklam. Tylko Filmy.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,16 +10,18 @@
   <style>
     :root {
       --bg-gradient: linear-gradient(135deg, #b80d1e 0%, #3d060b 32%, #0a0a0c 72%, #050506 100%);
-      --surface: rgba(18, 18, 22, 0.85);
+      --surface: rgba(18, 18, 22, 0.9);
       --surface-solid: #121216;
-      --surface-hover: rgba(35, 35, 42, 0.9);
-      --border: rgba(255, 255, 255, 0.1);
+      --surface-hover: rgba(35, 35, 42, 0.95);
+      --border: rgba(255, 255, 255, 0.12);
       --accent: #ff1e38;
       --accent-glow: rgba(255, 30, 56, 0.45);
       --text-main: #ffffff;
       --text-muted: #a1a1aa;
       --verified: #38bdf8;
       --success: #10b981;
+      --header-h: 56px;
+      --banner-h: 28px;
     }
 
     * {
@@ -30,73 +32,78 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       background: var(--bg-gradient);
       background-attachment: fixed;
       color: var(--text-main);
-      min-height: 100vh;
+      width: 100%;
+      max-width: 100vw;
+      min-height: 100dvh;
       overflow-x: hidden;
     }
 
-    /* TOP NAVBAR */
     header {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
-      height: 64px;
-      background: rgba(10, 10, 12, 0.82);
+      height: var(--header-h);
+      background: rgba(10, 10, 12, 0.88);
       backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 10px;
+      gap: 6px;
       z-index: 1000;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .logo-badge {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       background: linear-gradient(135deg, #ff1e38, #7f0915);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 16px;
-      box-shadow: 0 0 16px var(--accent-glow);
+      font-size: 13px;
+      box-shadow: 0 0 12px var(--accent-glow);
+      flex-shrink: 0;
     }
 
     .brand-text h1 {
-      font-size: 17px;
+      font-size: 14px;
       font-weight: 900;
       letter-spacing: -0.4px;
       line-height: 1.1;
+      white-space: nowrap;
     }
 
     .brand-text span {
       display: block;
-      font-size: 10px;
+      font-size: 9px;
       color: #ff6b7a;
       font-weight: 600;
-      letter-spacing: 0.3px;
     }
 
-    /* MODE SWITCHER [ SHORTS | FILMY ] */
     .mode-switcher {
       display: flex;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px;
       border-radius: 999px;
       border: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .mode-btn {
@@ -104,122 +111,134 @@
       background: transparent;
       color: var(--text-muted);
       font-weight: 800;
-      font-size: 12px;
-      padding: 7px 16px;
+      font-size: 11px;
+      padding: 5px 11px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.2s ease;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
     }
 
     .mode-btn.active {
       background: var(--accent);
       color: #fff;
-      box-shadow: 0 2px 12px var(--accent-glow);
+      box-shadow: 0 2px 10px var(--accent-glow);
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
       border: 1px solid var(--border);
       color: #fff;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 10px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 5px;
       transition: 0.2s;
+      white-space: nowrap;
     }
 
     .icon-btn:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
     }
 
     .btn-primary {
       background: var(--accent);
       border: none;
-      box-shadow: 0 4px 14px var(--accent-glow);
+      box-shadow: 0 3px 12px var(--accent-glow);
     }
 
-    .btn-primary:hover {
-      background: #e0152d;
-    }
-
-    /* ZERO ADS PILL BANNER */
     .zero-ads-bar {
-      margin-top: 64px;
-      background: rgba(255, 30, 56, 0.14);
+      margin-top: var(--header-h);
+      height: var(--banner-h);
+      background: rgba(255, 30, 56, 0.16);
       border-bottom: 1px solid rgba(255, 30, 56, 0.3);
       text-align: center;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
+      padding: 0 8px;
+      font-size: 11px;
+      font-weight: 700;
       color: #ffd6da;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .zero-ads-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--success);
       box-shadow: 0 0 8px var(--success);
+      flex-shrink: 0;
     }
 
-    /* SEARCH BAR OVERLAY */
     .search-container {
-      max-width: 720px;
-      margin: 14px auto 0;
-      padding: 0 16px;
+      position: fixed;
+      top: calc(var(--header-h) + var(--banner-h) + 8px);
+      left: 0;
+      right: 0;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 12px;
+      z-index: 950;
     }
 
     .search-box {
       display: flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: rgba(15, 15, 19, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 30, 56, 0.45);
       border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
     }
 
     .search-box input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
-      padding: 11px 14px;
+      padding: 11px 12px;
       color: #fff;
       font-size: 14px;
       outline: none;
     }
 
     .search-box button {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.1);
       border: none;
       color: #fff;
-      padding: 0 16px;
+      padding: 0 14px;
       cursor: pointer;
       font-weight: 600;
+      font-size: 12px;
     }
 
-    /* SHORTS VIEW (9:16 VERTICAL SNAP FEED) */
     #shortsView {
-      height: calc(100vh - 95px);
+      height: calc(100dvh - var(--header-h) - var(--banner-h));
       overflow-y: scroll;
       scroll-snap-type: y mandatory;
       display: flex;
       flex-direction: column;
       align-items: center;
+      overscroll-behavior-y: contain;
     }
 
     #shortsView::-webkit-scrollbar {
@@ -231,15 +250,21 @@
       scroll-snap-stop: always;
       position: relative;
       width: 100%;
-      max-width: 430px;
-      height: calc(100vh - 95px);
-      min-height: calc(100vh - 95px);
+      max-width: 440px;
+      height: calc(100dvh - var(--header-h) - var(--banner-h));
+      min-height: calc(100dvh - var(--header-h) - var(--banner-h));
       background: #000;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    @media (min-width: 480px) {
+      .short-card {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
     }
 
     .short-card video {
@@ -252,12 +277,12 @@
     .short-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0) 42%);
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 26%, rgba(0, 0, 0, 0) 50%);
       pointer-events: none;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 20px 72px 24px 16px;
+      padding: 16px 70px calc(18px + env(safe-area-inset-bottom)) 14px;
     }
 
     .short-author {
@@ -267,19 +292,20 @@
       gap: 8px;
       margin-bottom: 8px;
       cursor: pointer;
+      max-width: 100%;
     }
 
     .avatar {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: linear-gradient(135deg, #ff1e38, #450a0a);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 14px;
-      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      font-size: 13px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
       flex-shrink: 0;
     }
 
@@ -289,35 +315,40 @@
       justify-content: center;
       background: var(--verified);
       color: #04131c;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 900;
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
 
     .short-title {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       margin-bottom: 4px;
+      line-height: 1.3;
+      word-break: break-word;
     }
 
     .short-desc {
-      font-size: 13px;
+      font-size: 12px;
       color: #d4d4d8;
+      line-height: 1.35;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      word-break: break-word;
     }
 
     .short-actions {
       position: absolute;
-      right: 12px;
-      bottom: 28px;
+      right: 10px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       align-items: center;
       z-index: 10;
     }
@@ -326,7 +357,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       background: none;
       border: none;
       color: #fff;
@@ -334,63 +365,61 @@
     }
 
     .action-circle .circle-icon {
-      width: 46px;
-      height: 46px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      background: rgba(20, 20, 25, 0.72);
+      background: rgba(18, 18, 22, 0.78);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 18px;
       transition: transform 0.15s, background 0.2s;
     }
 
-    .action-circle:hover .circle-icon {
-      transform: scale(1.08);
-      background: rgba(255, 30, 56, 0.3);
-    }
-
-    .action-circle.liked .circle-icon {
-      background: var(--accent);
-      border-color: var(--accent);
+    .action-circle:active .circle-icon {
+      transform: scale(0.92);
+      background: rgba(255, 30, 56, 0.45);
     }
 
     .action-circle span {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       text-shadow: 0 1px 4px #000;
     }
 
-    /* LONG VIDEOS VIEW (16:9 YOUTUBE STYLE) */
     #longView {
       display: none;
+      width: 100%;
       max-width: 1320px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 12px;
     }
 
     .watch-layout {
       display: grid;
       grid-template-columns: 1fr 380px;
-      gap: 24px;
+      gap: 20px;
       margin-bottom: 32px;
     }
 
     @media (max-width: 960px) {
       .watch-layout {
         grid-template-columns: 1fr;
+        gap: 16px;
       }
     }
 
     .player-wrapper {
+      width: 100%;
       background: #000;
-      border-radius: 16px;
+      border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border);
       aspect-ratio: 16 / 9;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
 
     .player-wrapper video {
@@ -402,44 +431,67 @@
     .video-meta-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-top: 14px;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
     }
 
     .video-meta-title {
-      font-size: 20px;
+      font-size: 17px;
       font-weight: 800;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      line-height: 1.3;
+      word-break: break-word;
     }
 
     .video-meta-row {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: flex-start;
       gap: 12px;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
+    @media (min-width: 640px) {
+      .video-meta-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .long-action-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .long-action-buttons {
+        width: auto;
+      }
+    }
+
     .video-desc-box {
-      margin-top: 14px;
-      font-size: 14px;
+      margin-top: 12px;
+      font-size: 13px;
       line-height: 1.5;
       color: #d4d4d8;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .up-next-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .up-next-card {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -454,19 +506,23 @@
     }
 
     .up-next-thumb {
-      width: 148px;
+      width: 132px;
       aspect-ratio: 16 / 9;
       background: #000;
       border-radius: 8px;
       overflow: hidden;
       flex-shrink: 0;
-      position: relative;
     }
 
     .up-next-thumb video {
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+
+    .up-next-info {
+      min-width: 0;
+      flex: 1;
     }
 
     .up-next-info h4 {
@@ -480,37 +536,37 @@
     }
 
     .up-next-info p {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
     }
 
-    /* COMMENTS */
     .comments-section {
-      margin-top: 20px;
+      margin-top: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
+      border-radius: 14px;
+      padding: 14px;
     }
 
     .comment-form {
       display: flex;
-      gap: 10px;
-      margin: 12px 0 18px;
+      gap: 8px;
+      margin: 10px 0 14px;
     }
 
     .comment-form input {
       flex: 1;
-      background: rgba(0, 0, 0, 0.45);
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.5);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 9px 12px;
       color: #fff;
       font-size: 14px;
     }
 
     .comment-item {
-      padding: 10px 0;
+      padding: 9px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
@@ -529,20 +585,21 @@
     }
 
     .comment-text {
-      font-size: 14px;
+      font-size: 13px;
       color: #e4e4e7;
+      word-break: break-word;
     }
 
-    /* MODALS */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       z-index: 2000;
     }
 
@@ -553,12 +610,12 @@
     .modal-card {
       background: #141418;
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 16px;
       width: 100%;
-      max-width: 480px;
-      max-height: 88vh;
+      max-width: 460px;
+      max-height: 88dvh;
       overflow-y: auto;
-      padding: 22px;
+      padding: 18px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
     }
 
@@ -566,11 +623,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
     }
 
     .close-btn {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       border: none;
       color: #fff;
       width: 30px;
@@ -578,10 +639,11 @@
       border-radius: 50%;
       cursor: pointer;
       font-weight: 700;
+      flex-shrink: 0;
     }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .form-group label {
@@ -589,14 +651,14 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .form-group input,
     .form-group textarea,
     .form-group select {
       width: 100%;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.55);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
@@ -617,43 +679,29 @@
       margin-bottom: 14px;
     }
 
-    .progress-bar {
-      width: 100%;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 10px;
-      display: none;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.2s;
-    }
-
     .badge-admin {
       background: rgba(56, 189, 248, 0.15);
       color: var(--verified);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      font-size: 11px;
-      padding: 2px 8px;
+      font-size: 10px;
+      padding: 2px 7px;
       border-radius: 99px;
       font-weight: 700;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .brand-text span {
         display: none;
       }
       .icon-btn span.btn-label {
         display: none;
       }
-      .mode-btn {
-        padding: 6px 12px;
-        font-size: 11px;
+      .icon-btn {
+        padding: 0 9px;
+        height: 32px;
+      }
+      .banner-desktop-extra {
+        display: none;
       }
     }
   </style>
@@ -682,7 +730,7 @@
       <button class="icon-btn btn-primary" onclick="openUploadModal()" title="Dodaj wideo">
         ➕ <span class="btn-label">Dodaj</span>
       </button>
-      <button id="authBtn" class="icon-btn" onclick="openAuthModal()">
+      <button id="authBtn" class="icon-btn" onclick="openAuthModal()" title="Konto">
         👤 <span class="btn-label" id="authBtnLabel">Zaloguj</span>
       </button>
     </div>
@@ -691,7 +739,7 @@
   <!-- ZERO ADS MANIFESTO STRIP -->
   <div class="zero-ads-bar">
     <span class="zero-ads-dot"></span>
-    <span>VID MEDIA — Zero Reklam. Tylko Filmy. 100% bez banerów, płatności i śledzenia.</span>
+    <span>VID MEDIA — Zero Reklam. Tylko Filmy.<span class="banner-desktop-extra"> 100% bez banerów i płatności.</span></span>
   </div>
 
   <!-- SEARCH BAR -->
@@ -715,7 +763,7 @@
         <div class="video-meta-box">
           <h2 id="longVideoTitle" class="video-meta-title">Wybierz film z listy</h2>
           <div class="video-meta-row">
-            <div class="short-author" id="longVideoAuthorBox" onclick="filterByCurrentAuthor()">
+            <div class="short-author" id="longVideoAuthorBox" onclick="filterByCurrentAuthor()" style="margin-bottom:0;">
               <div class="avatar" id="longAuthorAvatar">D</div>
               <div>
                 <div style="font-weight: 700; font-size: 14px; display:flex; align-items:center; gap:5px;" id="longAuthorName">
@@ -725,18 +773,18 @@
               </div>
             </div>
 
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="long-action-buttons">
               <button class="icon-btn" id="longLikeBtn" onclick="likeCurrentLong()">❤️ <span id="longLikeCount">0</span></button>
               <button class="icon-btn" onclick="shareCurrentLong()">🔗 Udostępnij</button>
               <button class="icon-btn" onclick="reportCurrentLong()">🚩 Zgłoś</button>
-              <button class="icon-btn" id="adminDeleteLongBtn" style="display:none; background:#7f1d1d;" onclick="adminDeleteCurrentLong()">🗑️ Usuń (Admin)</button>
+              <button class="icon-btn" id="adminDeleteLongBtn" style="display:none; background:#7f1d1d;" onclick="adminDeleteCurrentLong()">🗑️ Usuń</button>
             </div>
           </div>
           <div id="longVideoDesc" class="video-desc-box"></div>
         </div>
 
         <div class="comments-section">
-          <h3 style="font-size:16px; font-weight:800;">Komentarze</h3>
+          <h3 style="font-size:15px; font-weight:800;">Komentarze</h3>
           <form class="comment-form" onsubmit="submitLongComment(event)">
             <input type="text" id="longCommentInput" placeholder="Napisz komentarz bez reklam..." required />
             <button type="submit" class="icon-btn btn-primary">Wyślij</button>
@@ -746,55 +794,52 @@
       </div>
 
       <div>
-        <h3 style="font-size:15px; font-weight:800; margin-bottom:12px;">Następne filmy (16:9)</h3>
+        <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;">Następne filmy (16:9)</h3>
         <div id="upNextList" class="up-next-list"></div>
       </div>
     </div>
   </main>
 
-  <!-- UPLOAD MODAL -->
+  <!-- UPLOAD MODAL (Wklejanie linku zamiast pliku) -->
   <div id="uploadModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Dodaj wideo do VID MEDIA</h3>
+        <h3>Dodaj link do wideo</h3>
         <button class="close-btn" onclick="closeModal('uploadModal')">✕</button>
       </div>
-      <form onsubmit="handleUpload(event)">
+      <form onsubmit="handleLinkUpload(event)">
         <div class="form-group">
           <label>Format publikacji</label>
           <select id="videoType" required>
-            <option value="short">SHORT (Pionowy 9:16 — szybki feed)</option>
-            <option value="long">FILM DŁUGI (Poziomy 16:9 — pełny odtwarzacz)</option>
+            <option value="short">SHORT (Pionowy 9:16)</option>
+            <option value="long">FILM DŁUGI (Poziomy 16:9)</option>
           </select>
         </div>
         <div class="form-group">
           <label>Tytuł filmu</label>
-          <input type="text" id="videoTitle" maxlength="100" placeholder="Np. Pierwszy vlog bez reklam!" required />
+          <input type="text" id="videoTitle" maxlength="100" placeholder="Np. Mój nowy film!" required />
         </div>
         <div class="form-group">
           <label>Opis</label>
-          <textarea id="videoDesc" rows="3" maxlength="1000" placeholder="Opowiedz o swoim materiale..."></textarea>
+          <textarea id="videoDesc" rows="3" maxlength="1000" placeholder="Krótki opis materiału..."></textarea>
         </div>
         <div class="form-group">
-          <label>Plik wideo (MP4, WebM, MOV, MKV — maks. 250 MB)</label>
-          <input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,video/*" required />
+          <label>Bezpośredni link do pliku wideo (np. .mp4)</label>
+          <input type="url" id="videoUrlInput" placeholder="https://example.com/film.mp4" required />
         </div>
 
         <div class="checkbox-row">
-          <input type="checkbox" id="safetyConfirm" required style="margin-top:2px;" />
+          <input type="checkbox" id="safetyConfirm" required style="margin-top:2px; width:auto;" />
           <label for="safetyConfirm" style="margin:0; font-weight:500; color:#e4e4e7;">
-            Oświadczam, że plik jest bezpieczny (bez złośliwego oprogramowania), nie został w większości wygenerowany przez AI oraz nie zawiera treści nieodpowiednich.
+            Oświadczam, że link prowadzi do bezpiecznych treści, bez złośliwego oprogramowania i bez reklam.
           </label>
         </div>
 
         <button type="submit" id="uploadSubmitBtn" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:42px;">
-          Skanuj plik i opublikuj
+          Opublikuj w VID MEDIA
         </button>
 
         <div id="uploadStatus" style="font-size:12px; color:#ff6b7a; margin-top:10px; text-align:center;"></div>
-        <div class="progress-bar" id="uploadProgressBar">
-          <div class="progress-fill" id="uploadProgressFill"></div>
-        </div>
       </form>
     </div>
   </div>
@@ -810,7 +855,7 @@
       <!-- LOGGED OUT VIEW -->
       <div id="loggedOutSection">
         <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
-          Zaloguj się, aby publikować filmy, lajkować i komentować. Zero reklam, zero zbierania danych płatniczych.
+          Zaloguj się, aby publikować filmy, lajkować i komentować. Zero reklam, zero zbierania danych.
         </p>
         <button onclick="loginWithGoogle()" class="icon-btn btn-primary" style="width:100%; justify-content:center; height:42px; margin-bottom:14px;">
           Kontynuuj przez Google
@@ -826,8 +871,8 @@
             <input type="password" id="loginPassword" placeholder="••••••••" required />
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="submit" class="icon-btn" style="flex:1; justify-content:center;">Zaloguj</button>
-            <button type="button" onclick="registerWithEmail()" class="icon-btn" style="flex:1; justify-content:center;">Załóż konto</button>
+            <button type="submit" class="icon-btn" style="flex:1; justify-content:center; height:38px;">Zaloguj</button>
+            <button type="button" onclick="registerWithEmail()" class="icon-btn" style="flex:1; justify-content:center; height:38px;">Załóż konto</button>
           </div>
         </form>
       </div>
@@ -835,29 +880,28 @@
       <!-- LOGGED IN VIEW -->
       <div id="loggedInSection" style="display:none;">
         <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; background:rgba(255,255,255,0.04); padding:12px; border-radius:12px;">
-          <div class="avatar" id="profileAvatar" style="width:48px; height:48px; font-size:18px;">U</div>
-          <div>
-            <div style="font-weight:800; font-size:16px; display:flex; align-items:center; gap:6px;" id="profileDisplayName">
+          <div class="avatar" id="profileAvatar" style="width:46px; height:46px; font-size:18px;">U</div>
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:6px;" id="profileDisplayName">
               Użytkownik
             </div>
-            <div style="font-size:13px; color:var(--text-muted);" id="profileHandle">@uzytkownik</div>
-            <div style="font-size:11px; color:#71717a;" id="profileEmail"></div>
+            <div style="font-size:12px; color:var(--text-muted);" id="profileHandle">@uzytkownik</div>
+            <div style="font-size:11px; color:#71717a; overflow:hidden; text-overflow:ellipsis;" id="profileEmail"></div>
           </div>
         </div>
 
-        <!-- ADMIN MODERATION PANEL FOR Dorsz215PL -->
         <div id="adminPanel" style="display:none; margin-bottom:16px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.07); padding:12px; border-radius:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:13px; color:var(--verified);">🛡️ Panel Założyciela (Dorsz215PL)</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">
+            <strong style="font-size:12px; color:var(--verified);">🛡️ Panel Założyciela (Dorsz215PL)</strong>
             <span class="badge-admin">ZWERYFIKOWANY</span>
           </div>
           <p style="font-size:12px; color:#d4d4d8; margin-bottom:10px;">
-            Filmy zgłoszone przez społeczność lub oczekujące na przegląd:
+            Filmy zgłoszone przez społeczność:
           </p>
           <div id="reportedVideosList" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
 
-        <button onclick="logoutUser()" class="icon-btn" style="width:100%; justify-content:center; background:#3f1116;">
+        <button onclick="logoutUser()" class="icon-btn" style="width:100%; justify-content:center; background:#3f1116; height:40px;">
           Wyloguj się
         </button>
       </div>
@@ -871,7 +915,7 @@
         <h3>Komentarze do Shorta</h3>
         <button class="close-btn" onclick="closeModal('shortCommentsModal')">✕</button>
       </div>
-      <div id="shortCommentsList" style="max-height:300px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div id="shortCommentsList" style="max-height:45dvh; overflow-y:auto; margin-bottom:12px;"></div>
       <form class="comment-form" onsubmit="submitShortComment(event)" style="margin:0;">
         <input type="text" id="shortCommentInput" placeholder="Dodaj komentarz..." required />
         <button type="submit" class="icon-btn btn-primary">Wyślij</button>
@@ -896,7 +940,6 @@
       getFirestore,
       collection,
       addDoc,
-      getDocs,
       doc,
       updateDoc,
       deleteDoc,
@@ -906,14 +949,7 @@
       serverTimestamp,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import {
-      getStorage,
-      ref,
-      uploadBytesResumable,
-      getDownloadURL
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-    // TWÓJ FIREBASE CONFIG
     const firebaseConfig = {
       apiKey: "AIzaSyBKHyjlmUqv66ylJsixsl6Ewl8nNAMoInE",
       authDomain: "vidmedia-847c0.firebaseapp.com",
@@ -928,69 +964,8 @@
     const analytics = getAnalytics(app);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const storage = getStorage(app);
 
     const FOUNDER_EMAIL = "dorianidsup@gmail.com";
-
-    // Przykładowe filmy startowe (gdy baza Firestore jest jeszcze pusta)
-    const STARTER_VIDEOS = [
-      {
-        id: "starter-short-1",
-        type: "short",
-        title: "Witaj w VID MEDIA! Zero Reklam. Tylko Filmy.",
-        description: "Oficjalny start platformy VID MEDIA. Przewijaj w dół po kolejne Shorty lub przełącz na FILMY u góry!",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-neon-lights-in-a-dark-room-42874-large.mp4",
-        authorName: "Dorsz215PL",
-        authorHandle: "@dorsz215pl",
-        isVerified: true,
-        likes: 215,
-        reports: 0,
-        comments: [
-          { author: "Dorsz215PL", verified: true, text: "Zero reklam na zawsze! Miłego oglądania." }
-        ]
-      },
-      {
-        id: "starter-short-2",
-        type: "short",
-        title: "Nocny klimat miasta 9:16",
-        description: "Czysty obraz bez przerywników reklamowych co 15 sekund.",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-going-down-a-curved-highway-through-a-mountain-range-41576-large.mp4",
-        authorName: "Dorsz215PL",
-        authorHandle: "@dorsz215pl",
-        isVerified: true,
-        likes: 94,
-        reports: 0,
-        comments: []
-      },
-      {
-        id: "starter-long-1",
-        type: "long",
-        title: "VID MEDIA — Dlaczego stworzyłem platformę w 100% bez reklam?",
-        description: "Pełny materiał w jakości 16:9. W VID MEDIA nie ma Google AdSense, banerów ani wyskakujących okienek. Liczy się tylko treść i społeczność.",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-        authorName: "Dorsz215PL",
-        authorHandle: "@dorsz215pl",
-        isVerified: true,
-        likes: 340,
-        reports: 0,
-        comments: [
-          { author: "Dorsz215PL", verified: true, text: "Zostawcie komentarz, co sądzicie o nowym odtwarzaczu!" }
-        ]
-      },
-      {
-        id: "starter-long-2",
-        type: "long",
-        title: "Podróż przez góry — pełny ekran 16:9",
-        description: "Test odtwarzacza pełnoekranowego VID MEDIA.",
-        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-        authorName: "Dorsz215PL",
-        authorHandle: "@dorsz215pl",
-        isVerified: true,
-        likes: 128,
-        reports: 0,
-        comments: []
-      }
-    ];
 
     let allVideos = [];
     let currentMode = "short";
@@ -999,7 +974,6 @@
     let currentUser = null;
     let searchQuery = "";
 
-    // Rozpoznawanie profilu użytkownika (w tym specjalnego konta Założyciela Dorsz215PL)
     function getUserProfile(user) {
       if (!user) return null;
       if (user.email && user.email.toLowerCase() === FOUNDER_EMAIL) {
@@ -1060,17 +1034,15 @@
       if (currentLongVideo) renderLongPlayer(currentLongVideo);
     }
 
-    // Nasłuchiwanie filmów z Firestore w czasie rzeczywistym
     function initVideosFeed() {
       const q = query(collection(db, "videos"), orderBy("createdAt", "desc"));
       onSnapshot(q, (snapshot) => {
-        const dbVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        allVideos = [...dbVideos, ...STARTER_VIDEOS];
+        allVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         renderApp();
         renderReportedAdminList();
       }, (err) => {
-        console.warn("Tryb offline / brak reguł Firestore, ładowanie filmów startowych:", err);
-        allVideos = [...STARTER_VIDEOS];
+        console.warn("Błąd ładowania Firestore:", err);
+        allVideos = [];
         renderApp();
       });
     }
@@ -1097,13 +1069,12 @@
       renderLongSection(longList);
     }
 
-    // RENDEROWANIE SHORTS (9:16)
     function renderShorts() {
       const container = document.getElementById("shortsView");
       const shorts = getFilteredVideos("short");
 
       if (shorts.length === 0) {
-        container.innerHTML = `<div style="padding:40px; text-align:center; color:var(--text-muted);">Brak Shortów pasujących do wyszukiwania.</div>`;
+        container.innerHTML = `<div style="padding:40px; text-align:center; color:var(--text-muted);">Brak filmów Short. Dodaj pierwszy materiał za pomocą przycisku ➕ u góry!</div>`;
         return;
       }
 
@@ -1142,7 +1113,7 @@
               <div class="circle-icon">🚩</div>
               <span>Zgłoś</span>
             </button>
-            ${currentUser && currentUser.isFounder && !video.id.startsWith('starter-') ? `
+            ${currentUser && currentUser.isFounder ? `
               <button class="action-circle" onclick="deleteVideoById('${video.id}')">
                 <div class="circle-icon" style="background:#7f1d1d;">🗑️</div>
                 <span>Usuń</span>
@@ -1170,7 +1141,6 @@
       videos.forEach(v => observer.observe(v));
     }
 
-    // RENDEROWANIE FILMÓW DŁUGICH (16:9)
     function renderLongSection(longList) {
       const upNext = document.getElementById("upNextList");
       if (longList.length === 0) {
@@ -1211,7 +1181,7 @@
       document.getElementById("longVideoDesc").textContent = video.description || "";
 
       const adminBtn = document.getElementById("adminDeleteLongBtn");
-      adminBtn.style.display = (currentUser && currentUser.isFounder && !video.id.startsWith("starter-")) ? "inline-flex" : "none";
+      adminBtn.style.display = (currentUser && currentUser.isFounder) ? "inline-flex" : "none";
 
       const commentsList = document.getElementById("longCommentsList");
       const comments = video.comments || [];
@@ -1227,7 +1197,6 @@
         : `<p style="font-size:13px; color:var(--text-muted);">Brak komentarzy. Bądź pierwszy!</p>`;
     }
 
-    // AKCJE UŻYTKOWNIKA (Lajki, Komentarze, Zgłoszenia, Upload)
     window.switchMode = (mode) => {
       currentMode = mode;
       document.getElementById("tabShorts").classList.toggle("active", mode === "short");
@@ -1264,11 +1233,9 @@
       target.likes = (target.likes || 0) + 1;
       renderApp();
 
-      if (!id.startsWith("starter-")) {
-        try {
-          await updateDoc(doc(db, "videos", id), { likes: increment(1) });
-        } catch (e) { console.error(e); }
-      }
+      try {
+        await updateDoc(doc(db, "videos", id), { likes: increment(1) });
+      } catch (e) { console.error(e); }
     };
 
     window.likeCurrentLong = () => {
@@ -1319,24 +1286,19 @@
       videoObj.comments = updatedComments;
       renderApp();
 
-      if (!videoObj.id.startsWith("starter-")) {
-        try {
-          await updateDoc(doc(db, "videos", videoObj.id), { comments: updatedComments });
-        } catch (err) { console.error(err); }
-      }
+      try {
+        await updateDoc(doc(db, "videos", videoObj.id), { comments: updatedComments });
+      } catch (err) { console.error(err); }
     }
 
-    // ZGŁASZANIE I MODERACJA ADMINA (Dorsz215PL)
     window.reportVideo = async (id) => {
       const target = allVideos.find(v => v.id === id);
       if (!target) return;
       target.reports = (target.reports || 0) + 1;
-      alert("Dziękujemy! Zgłoszenie zostało przesłane do weryfikacji przez administratora Dorsz215PL.");
-      if (!id.startsWith("starter-")) {
-        try {
-          await updateDoc(doc(db, "videos", id), { reports: increment(1) });
-        } catch (e) { console.error(e); }
-      }
+      alert("Dziękujemy! Zgłoszenie zostało przesłane do administratora Dorsz215PL.");
+      try {
+        await updateDoc(doc(db, "videos", id), { reports: increment(1) });
+      } catch (e) { console.error(e); }
       renderReportedAdminList();
     };
 
@@ -1346,7 +1308,7 @@
 
     window.deleteVideoById = async (id) => {
       if (!currentUser || !currentUser.isFounder) return;
-      if (!confirm("Czy na pewno chcesz trwale usunąć ten film z VID MEDIA?")) return;
+      if (!confirm("Czy na pewno chcesz trwale usunąć ten film?")) return;
       try {
         await deleteDoc(doc(db, "videos", id));
         alert("Film został usunięty.");
@@ -1362,109 +1324,73 @@
     function renderReportedAdminList() {
       const box = document.getElementById("reportedVideosList");
       if (!box) return;
-      const flagged = allVideos.filter(v => (v.reports || 0) > 0 && !v.id.startsWith("starter-"));
+      const flagged = allVideos.filter(v => (v.reports || 0) > 0);
       if (flagged.length === 0) {
-        box.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów. Wszystko czyste!</div>`;
+        box.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
         return;
       }
       box.innerHTML = flagged.map(v => `
-        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px;">
-          <div style="font-size:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.4); padding:8px; border-radius:8px; gap:8px;">
+          <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
             <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.)
           </div>
-          <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px;">Usuń</button>
+          <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
         </div>
       `).join("");
     }
 
-    // UPLOAD WIDEO + SKANOWANIE BEZPIECZEŃSTWA PO STRONIE KLIENTA
     window.openUploadModal = () => {
       if (!currentUser) {
-        alert("Zaloguj się na swoje konto, aby dodawać filmy do VID MEDIA!");
+        alert("Zaloguj się na swoje konto, aby publikować filmy w VID MEDIA!");
         openAuthModal();
         return;
       }
       document.getElementById("uploadModal").classList.add("open");
     };
 
-    window.handleUpload = async (e) => {
+    window.handleLinkUpload = async (e) => {
       e.preventDefault();
       if (!currentUser) return;
 
-      const file = document.getElementById("videoFile").files[0];
       const type = document.getElementById("videoType").value;
       const title = sanitizeText(document.getElementById("videoTitle").value.trim());
       const desc = sanitizeText(document.getElementById("videoDesc").value.trim());
+      const videoUrl = document.getElementById("videoUrlInput").value.trim();
       const statusEl = document.getElementById("uploadStatus");
-      const progressBar = document.getElementById("uploadProgressBar");
-      const progressFill = document.getElementById("uploadProgressFill");
       const submitBtn = document.getElementById("uploadSubmitBtn");
 
-      if (!file) return;
-
-      // 1. Skanowanie rozszerzenia i typu MIME
-      const forbiddenExt = /\.(exe|bat|cmd|sh|js|vbs|msi|apk|scr|php)$/i;
-      if (forbiddenExt.test(file.name) || !file.type.startsWith("video/")) {
-        statusEl.textContent = "⛔ Odrzucono: Plik nie jest bezpiecznym formatem wideo!";
-        return;
-      }
-
-      // 2. Limit rozmiaru 250 MB
-      if (file.size > 250 * 1024 * 1024) {
-        statusEl.textContent = "⛔ Plik przekracza maksymalny rozmiar 250 MB.";
-        return;
-      }
+      if (!videoUrl) return;
 
       submitBtn.disabled = true;
-      statusEl.textContent = "🔍 Skanowanie nagłówków pliku i wysyłanie do Firebase Storage...";
-      progressBar.style.display = "block";
+      statusEl.textContent = "Zapisywanie w bazie Firestore...";
 
       try {
-        const storageRef = ref(storage, `videos/${currentUser.uid}/${Date.now()}_${file.name}`);
-        const uploadTask = uploadBytesResumable(storageRef, file);
+        await addDoc(collection(db, "videos"), {
+          type,
+          title,
+          description: desc,
+          videoUrl,
+          authorUid: currentUser.uid,
+          authorName: currentUser.displayName,
+          authorHandle: currentUser.handle,
+          isVerified: currentUser.isVerified,
+          likes: 0,
+          reports: 0,
+          comments: [],
+          createdAt: serverTimestamp()
+        });
 
-        uploadTask.on("state_changed",
-          (snapshot) => {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            progressFill.style.width = pct + "%";
-            statusEl.textContent = `Przesyłanie bez reklam: ${pct}%`;
-          },
-          (error) => {
-            submitBtn.disabled = false;
-            statusEl.textContent = "Błąd wysyłania (sprawdź reguły Firebase Storage): " + error.message;
-          },
-          async () => {
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            await addDoc(collection(db, "videos"), {
-              type,
-              title,
-              description: desc,
-              videoUrl: downloadURL,
-              authorUid: currentUser.uid,
-              authorName: currentUser.displayName,
-              authorHandle: currentUser.handle,
-              isVerified: currentUser.isVerified,
-              likes: 0,
-              reports: 0,
-              comments: [],
-              createdAt: serverTimestamp()
-            });
-
-            submitBtn.disabled = false;
-            progressBar.style.display = "none";
-            statusEl.textContent = "";
-            e.target.reset();
-            closeModal("uploadModal");
-            switchMode(type);
-          }
-        );
+        submitBtn.disabled = false;
+        statusEl.textContent = "";
+        e.target.reset();
+        closeModal("uploadModal");
+        switchMode(type);
       } catch (err) {
         submitBtn.disabled = false;
-        statusEl.textContent = "Błąd: " + err.message;
+        statusEl.textContent = "Błąd zapisu: " + err.message;
       }
     };
 
-    // AUTORYZACJA GOOGLE & EMAIL
     window.openAuthModal = () => document.getElementById("authModal").classList.add("open");
     window.closeModal = (id) => document.getElementById(id).classList.remove("open");
 
@@ -1474,7 +1400,7 @@
         await signInWithPopup(auth, provider);
         closeModal("authModal");
       } catch (e) {
-        alert("Błąd logowania Google (upewnij się, że włączyłeś Google Auth w konsoli Firebase): " + e.message);
+        alert("Błąd logowania Google: " + e.message);
       }
     };
 
@@ -1494,7 +1420,7 @@
       const email = document.getElementById("loginEmail").value;
       const pass = document.getElementById("loginPassword").value;
       if (!email || pass.length < 6) {
-        alert("Podaj poprawny e-mail oraz hasło (minimum 6 znaków).");
+        alert("Podaj poprawny e-mail oraz hasło (min. 6 znaków).");
         return;
       }
       try {
@@ -1510,7 +1436,6 @@
       closeModal("authModal");
     };
 
-    // WYSZUKIWARKA I UDOSTĘPNIANIE
     window.toggleSearch = () => {
       const box = document.getElementById("searchBarContainer");
       box.style.display = box.style.display === "none" ? "block" : "none";
@@ -1559,7 +1484,6 @@
       if (currentLongVideo) window.shareVideo(currentLongVideo.title);
     };
 
-    // FILTR SŁÓW I OCHRONA XSS
     function sanitizeText(str) {
       const banned = ["kurwa", "chuj", "pizda", "jebac", "jebać", "skurwysyn"];
       let res = str;
@@ -1579,7 +1503,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // START APLIKACJI
     initVideosFeed();
   </script>
 </body>
