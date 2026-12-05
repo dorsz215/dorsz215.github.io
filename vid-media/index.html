@@ -19,6 +19,9 @@
       --text-main: #ffffff;
       --text-muted: #a1a1aa;
       --verified: #38bdf8;
+      --founder-color: #f59e0b;
+      --admin-color: #ef4444;
+      --mod-color: #10b981;
       --success: #10b981;
       --header-h: 56px;
       --banner-h: 28px;
@@ -214,6 +217,10 @@
       z-index: 950;
     }
 
+    .search-box-wrapper {
+      position: relative;
+    }
+
     .search-box {
       display: flex;
       background: rgba(15, 15, 19, 0.96);
@@ -243,6 +250,36 @@
       cursor: pointer;
       font-weight: 600;
       font-size: 12px;
+    }
+
+    /* DROPDOWN WYNIKÓW WYSZUKIWANIA PO @ */
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.8);
+    }
+
+    .search-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      transition: background 0.15s;
+    }
+
+    .search-dropdown-item:hover {
+      background: rgba(255,255,255,0.08);
     }
 
     #shortsView {
@@ -356,19 +393,30 @@
       background-position: center;
     }
 
-    .verified-badge {
+    .badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--verified);
-      color: #04131c;
       font-size: 9px;
       font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 99px;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .verified-badge {
+      background: var(--verified);
+      color: #04131c;
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      flex-shrink: 0;
+      padding: 0;
     }
+
+    .badge-founder { background: var(--founder-color); color: #fff; }
+    .badge-admin-role { background: var(--admin-color); color: #fff; }
+    .badge-mod-role { background: var(--mod-color); color: #fff; }
 
     .short-title {
       font-size: 14px;
@@ -799,16 +847,6 @@
       margin-bottom: 14px;
     }
 
-    .badge-admin {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--verified);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 99px;
-      font-weight: 700;
-    }
-
     .auth-switch-text {
       font-size: 12px;
       text-align: center;
@@ -875,11 +913,14 @@
     <span>VID MEDIA — Zero Reklam. Tylko Filmy.<span class="banner-desktop-extra"> 100% bez banerów i płatności.</span></span>
   </div>
 
-  <!-- SEARCH BAR -->
+  <!-- SEARCH BAR Z PODPOWIEDZIAMI PO @ -->
   <div id="searchBarContainer" class="search-container" style="display: none;">
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Szukaj filmów lub twórców (np. @dorsz215pl)..." oninput="applySearch()" />
-      <button onclick="clearSearch()">Wyczyść</button>
+    <div class="search-box-wrapper">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Szukaj filmów lub twórców (wpisz np. @)..." oninput="handleSearchInput(event)" />
+        <button onclick="clearSearch()">Wyczyść</button>
+      </div>
+      <div id="searchDropdown" class="search-dropdown"></div>
     </div>
   </div>
 
@@ -1089,7 +1130,6 @@
         </div>
       </div>
 
-      <!-- EDYCJA PROFILU (LINK AVATARA) -->
       <div class="form-group" style="margin-bottom:14px;">
         <label>Link do zdjęcia profilowego (Avatar URL)</label>
         <input type="url" id="profileAvatarInput" placeholder="https://..." onchange="updateMyAvatarUrl(this.value)" />
@@ -1112,20 +1152,20 @@
 
   <!-- ADMIN PANEL MODAL -->
   <div id="adminModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width: 560px;">
+    <div class="modal-card" style="max-width: 580px;">
       <div class="modal-header">
-        <h3>🛡️ Panel Administratora</h3>
+        <h3>🛡️ Panel Administratora i Moderacji</h3>
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
       <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
-        Zarządzaj zgłoszeniami filmów oraz uprawnieniami (rangami) użytkowników.
+        Zarządzaj zgłoszeniami oraz nadawaj uprawnienia Administratora i Moderatora.
       </div>
 
       <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Zgłoszone filmy</h4>
       <div id="adminReportedList" style="display:flex; flex-direction:column; gap:8px; max-height: 180px; overflow-y: auto; margin-bottom: 16px;"></div>
 
-      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Użytkownicy i Rangi (Zweryfikowany ✓)</h4>
-      <div id="adminUsersList" style="display:flex; flex-direction:column; gap:8px; max-height: 220px; overflow-y: auto;"></div>
+      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Zarządzanie Użytkownikami i Rangami</h4>
+      <div id="adminUsersList" style="display:flex; flex-direction:column; gap:8px; max-height: 240px; overflow-y: auto;"></div>
     </div>
   </div>
 
@@ -1216,7 +1256,9 @@
             email: user.email,
             avatarUrl: "",
             subscriptions: [],
-            isVerified: isFounder ? true : false
+            isVerified: isFounder ? true : false,
+            isAdmin: isFounder ? true : false,
+            isMod: false
           });
           userSnap = await getDoc(userDocRef);
         }
@@ -1231,7 +1273,9 @@
             avatarUrl: data.avatarUrl || "",
             subscriptions: data.subscriptions || [],
             isFounder: isFounder,
-            isVerified: isFounder ? true : (data.isVerified === true)
+            isVerified: isFounder ? true : (data.isVerified === true),
+            isAdmin: isFounder ? true : (data.isAdmin === true),
+            isMod: data.isMod === true
           };
         }
       } catch (e) {
@@ -1246,7 +1290,9 @@
         avatarUrl: "",
         subscriptions: [],
         isFounder: isFounder,
-        isVerified: isFounder ? true : false
+        isVerified: isFounder ? true : false,
+        isAdmin: isFounder ? true : false,
+        isMod: false
       };
     }
 
@@ -1277,16 +1323,19 @@
           }
         }
         if (profileDisplayName) {
-          profileDisplayName.innerHTML = currentUser.isVerified
-            ? `${escapeHtml(currentUser.displayName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
-            : escapeHtml(currentUser.displayName);
+          let badgesHTML = escapeHtml(currentUser.displayName);
+          if (currentUser.isFounder) badgesHTML += ` <span class="badge badge-founder">Właściciel</span>`;
+          else if (currentUser.isAdmin) badgesHTML += ` <span class="badge badge-admin-role">Admin</span>`;
+          else if (currentUser.isMod) badgesHTML += ` <span class="badge badge-mod-role">Mod</span>`;
+          if (currentUser.isVerified) badgesHTML += ` <span class="verified-badge" title="Zweryfikowany">✓</span>`;
+          profileDisplayName.innerHTML = badgesHTML;
         }
         if (profileHandle) profileHandle.textContent = currentUser.handle;
         if (profileEmail) profileEmail.textContent = currentUser.email;
         if (avatarInput) avatarInput.value = currentUser.avatarUrl || "";
 
         if (adminBtn) {
-          adminBtn.style.display = (currentUser.isFounder || currentUser.email === FOUNDER_EMAIL) ? "inline-flex" : "none";
+          adminBtn.style.display = (currentUser.isFounder || currentUser.isAdmin || currentUser.isMod) ? "inline-flex" : "none";
         }
       } else {
         authLabel.textContent = "Zaloguj";
@@ -1295,7 +1344,6 @@
     }
 
     function initDataFeeds() {
-      // 1. Filmy
       const qVideos = query(collection(db, "videos"), orderBy("createdAt", "desc"));
       onSnapshot(qVideos, (snapshot) => {
         allVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1307,14 +1355,16 @@
         renderApp();
       });
 
-      // 2. Użytkownicy (w tym subskrypcje wewnątrz dokumentu user oraz rangi)
       const qUsers = query(collection(db, "users"));
-      onSnapshot(qUsers, async (snapshot) => {
+      onSnapshot(qUsers, (snapshot) => {
         allUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
         if (currentUser) {
           const freshMe = allUsers.find(u => u.uid === currentUser.uid);
           if (freshMe) {
             currentUser.subscriptions = freshMe.subscriptions || [];
+            currentUser.isAdmin = freshMe.isAdmin || currentUser.isFounder;
+            currentUser.isMod = freshMe.isMod || false;
+            currentUser.isVerified = freshMe.isVerified || currentUser.isFounder;
           }
         }
         renderAdminPanelLists();
@@ -1447,7 +1497,55 @@
       }
     }
 
-    // --- SUBSKRYPCJE W WEWNĘTRZNEJ TABLICY USERA ---
+    // --- WYSZUKIWANIE @ Z WYNIKAMI I IKONKAMI ---
+    window.handleSearchInput = (e) => {
+      const val = e.target.value;
+      searchQuery = val.trim();
+      renderApp();
+
+      const dropdown = document.getElementById("searchDropdown");
+      if (val.startsWith("@")) {
+        const queryTerm = val.toLowerCase();
+        const matches = allUsers.filter(u => (u.handle || "").toLowerCase().includes(queryTerm) || (u.displayName || "").toLowerCase().includes(queryTerm));
+        
+        if (matches.length > 0) {
+          dropdown.style.display = "block";
+          dropdown.innerHTML = matches.map(u => {
+            const subCount = allUsers.filter(usr => usr.subscriptions && usr.subscriptions.includes(u.uid)).length;
+            let badges = "";
+            if (u.email && u.email.toLowerCase() === FOUNDER_EMAIL) badges += ` <span class="badge badge-founder">Właściciel</span>`;
+            else if (u.isAdmin) badges += ` <span class="badge badge-admin-role">Admin</span>`;
+            else if (u.isMod) badges += ` <span class="badge badge-mod-role">Mod</span>`;
+            if (u.isVerified) badges += ` <span class="verified-badge">✓</span>`;
+
+            return `
+              <div class="search-dropdown-item" onclick="selectUserFromSearch('${u.handle}')">
+                <div class="avatar" style="width:28px; height:28px; font-size:12px; ${u.avatarUrl ? `background-image: url('${u.avatarUrl}')` : ''}">${!u.avatarUrl ? u.displayName[0].toUpperCase() : ''}</div>
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:700; font-size:13px; display:flex; align-items:center; gap:4px;">
+                    ${escapeHtml(u.displayName)} ${badges}
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(u.handle)} • 👥 ${subCount} subskrybentów</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        } else {
+          dropdown.style.display = "none";
+        }
+      } else {
+        dropdown.style.display = "none";
+      }
+    };
+
+    window.selectUserFromSearch = (handle) => {
+      document.getElementById("searchInput").value = handle;
+      document.getElementById("searchDropdown").style.display = "none";
+      searchQuery = handle;
+      renderApp();
+    };
+
+    // --- SUBSKRYPCJE ---
     function getSubscriberCount(authorUid) {
       let count = 0;
       allUsers.forEach(u => {
@@ -1519,6 +1617,9 @@
       let authorName = "Twórca VID MEDIA";
       let authorHandle = "@tworca";
       let isVerified = false;
+      let isAdmin = false;
+      let isMod = false;
+      let isFounder = false;
       let avatarUrl = "";
 
       const uObj = allUsers.find(u => u.uid === authorUid);
@@ -1526,6 +1627,9 @@
         authorName = uObj.displayName;
         authorHandle = uObj.handle;
         isVerified = uObj.isVerified;
+        isAdmin = uObj.isAdmin;
+        isMod = uObj.isMod;
+        isFounder = uObj.email && uObj.email.toLowerCase() === FOUNDER_EMAIL;
         avatarUrl = uObj.avatarUrl || "";
       } else if (userVideos.length > 0) {
         authorName = userVideos[0].authorName;
@@ -1542,9 +1646,13 @@
         pubAvatar.textContent = authorName[0].toUpperCase();
       }
 
-      document.getElementById("pubProfileName").innerHTML = isVerified
-        ? `${escapeHtml(authorName)} <span class="verified-badge" title="Zweryfikowany">✓</span>`
-        : escapeHtml(authorName);
+      let profileBadgesHTML = escapeHtml(authorName);
+      if (isFounder) profileBadgesHTML += ` <span class="badge badge-founder">Właściciel</span>`;
+      else if (isAdmin) profileBadgesHTML += ` <span class="badge badge-admin-role">Admin</span>`;
+      else if (isMod) profileBadgesHTML += ` <span class="badge badge-mod-role">Mod</span>`;
+      if (isVerified) profileBadgesHTML += ` <span class="verified-badge" title="Zweryfikowany">✓</span>`;
+
+      document.getElementById("pubProfileName").innerHTML = profileBadgesHTML;
       document.getElementById("pubProfileHandle").textContent = authorHandle;
       
       const subCount = getSubscriberCount(authorUid);
@@ -1614,7 +1722,7 @@
       renderPublicProfile(currentUser.uid);
     };
 
-    // --- PANEL ADMINA ---
+    // --- PANEL ADMINA I MODERACJI ---
     window.openAdminPanel = () => {
       closeModal("profileModal");
       document.getElementById("adminModal").classList.add("open");
@@ -1638,7 +1746,10 @@
               <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
                 <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.) od ${escapeHtml(aName)}
               </div>
-              <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px; flex-shrink:0;">Usuń</button>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button onclick="dismissReport('${v.id}')" class="icon-btn" style="background:#0369a1; height:28px; font-size:11px;">Usuń zgłoszenie</button>
+                <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px;">Usuń film</button>
+              </div>
             </div>
           `;
         }).join("");
@@ -1647,25 +1758,51 @@
       if (allUsers.length === 0) {
         usersBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
       } else {
-        usersBox.innerHTML = allUsers.map(u => `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
-            <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-              <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
-              ${u.isVerified ? '<span class="badge-admin">Zweryfikowany ✓</span>' : ''}
+        const canEditRoles = currentUser && (currentUser.isFounder || currentUser.isAdmin);
+        usersBox.innerHTML = allUsers.map(u => {
+          const isTargetFounder = u.email && u.email.toLowerCase() === FOUNDER_EMAIL;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
+              <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+                <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
+                ${isTargetFounder ? '<span class="badge badge-founder">Właściciel</span>' : ''}
+                ${u.isAdmin && !isTargetFounder ? '<span class="badge badge-admin-role">Admin</span>' : ''}
+                ${u.isMod ? '<span class="badge badge-mod-role">Mod</span>' : ''}
+              </div>
+              ${canEditRoles && !isTargetFounder ? `
+                <div style="display:flex; gap:4px; flex-shrink:0;">
+                  <button onclick="toggleUserRole('${u.uid}', 'isAdmin', ${!u.isAdmin})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isAdmin ? '#7f1d1d' : '#374151'};">
+                    ${u.isAdmin ? '-Admin' : '+Admin'}
+                  </button>
+                  <button onclick="toggleUserRole('${u.uid}', 'isMod', ${!u.isMod})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isMod ? '#7f1d1d' : '#0369a1'};">
+                    ${u.isMod ? '-Mod' : '+Mod'}
+                  </button>
+                </div>
+              ` : '<span style="font-size:11px; color:var(--text-muted);">Zablokowane</span>'}
             </div>
-            <button onclick="toggleUserVerification('${u.uid}', ${!u.isVerified})" class="icon-btn" style="height:28px; font-size:11px; background:${u.isVerified ? '#3f1116' : '#0369a1'}; flex-shrink:0;">
-              ${u.isVerified ? 'Odbierz ✓' : 'Nadaj ✓'}
-            </button>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
     }
 
-    window.toggleUserVerification = async (targetUid, newStatus) => {
-      if (!currentUser || !currentUser.isFounder) return;
+    // Usuwanie samej flagi zgłoszenia bez kasowania filmu
+    window.dismissReport = async (videoId) => {
+      if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin && !currentUser.isMod)) return;
       try {
-        await updateDoc(doc(db, "users", targetUid), { isVerified: newStatus });
+        await updateDoc(doc(db, "videos", videoId), { reports: 0 });
+        alert("Zgłoszenie zostało usunięte (wyczyszczono licznik zgłoszeń).");
+        renderAdminPanelLists();
+      } catch (e) {
+        alert("Błąd podczas usuwania zgłoszenia: " + e.message);
+      }
+    };
+
+    window.toggleUserRole = async (targetUid, roleKey, newStatus) => {
+      if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin)) return;
+      try {
+        await updateDoc(doc(db, "users", targetUid), { [roleKey]: newStatus });
         alert("Zaktualizowano rangę użytkownika!");
+        renderAdminPanelLists();
       } catch (e) {
         alert("Błąd zmiany rangi: " + e.message);
       }
@@ -1758,7 +1895,16 @@
         const authorName = authorObj ? authorObj.displayName : video.authorName;
         const authorHandle = authorObj ? authorObj.handle : video.authorHandle;
         const authorVerified = authorObj ? authorObj.isVerified : video.isVerified;
+        const authorIsAdmin = authorObj ? authorObj.isAdmin : false;
+        const authorIsMod = authorObj ? authorObj.isMod : false;
+        const authorIsFounder = authorObj && authorObj.email && authorObj.email.toLowerCase() === FOUNDER_EMAIL;
         const authorAvatarUrl = authorObj ? authorObj.avatarUrl : "";
+
+        let authorBadges = "";
+        if (authorIsFounder) authorBadges += ` <span class="badge badge-founder">Właściciel</span>`;
+        else if (authorIsAdmin) authorBadges += ` <span class="badge badge-admin-role">Admin</span>`;
+        else if (authorIsMod) authorBadges += ` <span class="badge badge-mod-role">Mod</span>`;
+        if (authorVerified) authorBadges += ` <span class="verified-badge" title="Zweryfikowany">✓</span>`;
 
         return `
           <div class="short-card" data-id="${video.id}">
@@ -1770,8 +1916,7 @@
                   <div class="avatar" ${authorAvatarUrl ? `style="background-image: url('${authorAvatarUrl}')"` : ''}>${!authorAvatarUrl ? authorName[0].toUpperCase() : ''}</div>
                   <div>
                     <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px;">
-                      ${escapeHtml(authorName)}
-                      ${authorVerified ? '<span class="verified-badge" title="Zweryfikowany">✓</span>' : ''}
+                      ${escapeHtml(authorName)} ${authorBadges}
                     </div>
                     <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(authorHandle)}</div>
                   </div>
@@ -1803,7 +1948,7 @@
                 <div class="circle-icon">🚩</div>
                 <span>Zgłoś</span>
               </button>
-              ${currentUser && currentUser.isFounder ? `
+              ${currentUser && (currentUser.isFounder || currentUser.isAdmin || currentUser.isMod) ? `
                 <button class="action-circle" onclick="deleteVideoById('${video.id}')">
                   <div class="circle-icon" style="background:#7f1d1d;">🗑️</div>
                   <span>Usuń</span>
@@ -1909,6 +2054,9 @@
       const authorName = authorObj ? authorObj.displayName : video.authorName;
       const authorHandle = authorObj ? authorObj.handle : video.authorHandle;
       const authorVerified = authorObj ? authorObj.isVerified : video.isVerified;
+      const authorIsAdmin = authorObj ? authorObj.isAdmin : false;
+      const authorIsMod = authorObj ? authorObj.isMod : false;
+      const authorIsFounder = authorObj && authorObj.email && authorObj.email.toLowerCase() === FOUNDER_EMAIL;
       const authorAvatarUrl = authorObj ? authorObj.avatarUrl : "";
 
       const authorBox = document.getElementById("longVideoAuthorBox");
@@ -1925,9 +2073,13 @@
         longAvatar.textContent = authorName[0].toUpperCase();
       }
 
-      document.getElementById("longAuthorName").innerHTML = authorVerified
-        ? `${escapeHtml(authorName)} <span class="verified-badge">✓</span>`
-        : escapeHtml(authorName);
+      let authorBadges = "";
+      if (authorIsFounder) authorBadges += ` <span class="badge badge-founder">Właściciel</span>`;
+      else if (authorIsAdmin) authorBadges += ` <span class="badge badge-admin-role">Admin</span>`;
+      else if (authorIsMod) authorBadges += ` <span class="badge badge-mod-role">Mod</span>`;
+      if (authorVerified) authorBadges += ` <span class="verified-badge">✓</span>`;
+
+      document.getElementById("longAuthorName").innerHTML = `${escapeHtml(authorName)} ${authorBadges}`;
       document.getElementById("longAuthorHandle").textContent = authorHandle;
       
       const subBtn = document.getElementById("longSubscribeBtn");
@@ -1952,7 +2104,7 @@
       document.getElementById("longVideoDesc").textContent = video.description || "";
 
       const adminBtn = document.getElementById("adminDeleteLongBtn");
-      if (adminBtn) adminBtn.style.display = (currentUser && currentUser.isFounder) ? "inline-flex" : "none";
+      if (adminBtn) adminBtn.style.display = (currentUser && (currentUser.isFounder || currentUser.isAdmin || currentUser.isMod)) ? "inline-flex" : "none";
 
       const commentsList = document.getElementById("longCommentsList");
       const comments = video.comments || [];
@@ -2123,7 +2275,7 @@
     };
 
     window.deleteVideoById = async (id) => {
-      if (!currentUser || !currentUser.isFounder) return;
+      if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin && !currentUser.isMod)) return;
       if (!confirm("Czy na pewno chcesz trwale usunąć ten film?")) return;
       try {
         await deleteDoc(doc(db, "videos", id));
@@ -2232,7 +2384,9 @@
             email: res.user.email,
             avatarUrl: "",
             subscriptions: [],
-            isVerified: isFounder ? true : false
+            isVerified: isFounder ? true : false,
+            isAdmin: isFounder ? true : false,
+            isMod: false
           });
         }
         closeModal("loginModal");
@@ -2278,7 +2432,9 @@
           email,
           avatarUrl: "",
           subscriptions: [],
-          isVerified: isFounder ? true : false
+          isVerified: isFounder ? true : false,
+          isAdmin: isFounder ? true : false,
+          isMod: false
         });
         closeModal("registerModal");
         alert("Konto zostało pomyślnie utworzone!");
@@ -2313,6 +2469,7 @@
       const input = document.getElementById("searchInput");
       if (input) input.value = "";
       searchQuery = "";
+      document.getElementById("searchDropdown").style.display = "none";
       renderApp();
     };
 
