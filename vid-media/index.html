@@ -252,7 +252,6 @@
       font-size: 12px;
     }
 
-    /* DROPDOWN WYNIKÓW WYSZUKIWANIA PO @ */
     .search-dropdown {
       position: absolute;
       top: calc(100% + 6px);
@@ -399,19 +398,30 @@
       justify-content: center;
       font-size: 9px;
       font-weight: 900;
-      padding: 1px 5px;
+      padding: 2px 6px;
       border-radius: 99px;
       flex-shrink: 0;
       text-transform: uppercase;
+      line-height: 1;
     }
 
+    /* WYCENTROWANY ZNACZEK WERYFIKACJI */
     .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: var(--verified);
       color: #04131c;
-      width: 14px;
-      height: 14px;
+      font-size: 10px;
+      font-weight: 900;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
+      flex-shrink: 0;
+      line-height: 1;
       padding: 0;
+      padding-bottom: 1px;
+      vertical-align: middle;
     }
 
     .badge-founder { background: var(--founder-color); color: #fff; }
@@ -493,7 +503,6 @@
       padding: 12px;
     }
 
-    /* PUBLIC PROFILE VIEW */
     #profileView {
       display: none;
       width: 100%;
@@ -808,6 +817,34 @@
       cursor: pointer;
       font-weight: 700;
       flex-shrink: 0;
+    }
+
+    /* ZAKŁADKI W PANELU ADMINA */
+    .admin-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .admin-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .admin-tab-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
 
     .form-group {
@@ -1150,22 +1187,44 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL MODAL -->
+  <!-- ADMIN PANEL MODAL Z 3 ZAKŁADKAMI -->
   <div id="adminModal" class="modal-backdrop">
     <div class="modal-card" style="max-width: 580px;">
       <div class="modal-header">
-        <h3>🛡️ Panel Administratora i Moderacji</h3>
+        <h3>🛡️ Panel Administratora</h3>
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
-      <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
-        Zarządzaj zgłoszeniami oraz nadawaj uprawnienia Administratora i Moderatora.
+
+      <!-- ZAKŁADKI NA GÓRZE -->
+      <div class="admin-tabs">
+        <button id="adminTabRoles" class="admin-tab-btn active" onclick="switchAdminTab('roles')">Role</button>
+        <button id="adminTabVerification" class="admin-tab-btn" onclick="switchAdminTab('verification')">Weryfikacja</button>
+        <button id="adminTabReports" class="admin-tab-btn" onclick="switchAdminTab('reports')">Zgłoszenia</button>
       </div>
 
-      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Zgłoszone filmy</h4>
-      <div id="adminReportedList" style="display:flex; flex-direction:column; gap:8px; max-height: 180px; overflow-y: auto; margin-bottom: 16px;"></div>
+      <!-- SEKCJA 1: ROLE -->
+      <div id="adminSectionRoles">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Nadawaj i odbieraj uprawnienia Administratora oraz Moderatora.
+        </div>
+        <div id="adminUsersRolesList" style="display:flex; flex-direction:column; gap:8px; max-height: 300px; overflow-y: auto;"></div>
+      </div>
 
-      <h4 style="font-size:14px; font-weight:800; margin-bottom:8px;">Zarządzanie Użytkownikami i Rangami</h4>
-      <div id="adminUsersList" style="display:flex; flex-direction:column; gap:8px; max-height: 240px; overflow-y: auto;"></div>
+      <!-- SEKCJA 2: WERYFIKACJA -->
+      <div id="adminSectionVerification" style="display:none;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Nadawaj i odbieraj niebieski znaczek weryfikacji (<span class="verified-badge">✓</span>) użytkownikom.
+        </div>
+        <div id="adminUsersVerificationList" style="display:flex; flex-direction:column; gap:8px; max-height: 300px; overflow-y: auto;"></div>
+      </div>
+
+      <!-- SEKCJA 3: ZGŁOSZENIA -->
+      <div id="adminSectionReports" style="display:none;">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Przeglądaj zgłoszenia — możesz odrzucić samo zgłoszenie lub usunąć cały film.
+        </div>
+        <div id="adminReportedList" style="display:flex; flex-direction:column; gap:8px; max-height: 300px; overflow-y: auto;"></div>
+      </div>
     </div>
   </div>
 
@@ -1231,7 +1290,8 @@
 
     let allVideos = [];
     let allUsers = [];
-    let currentMode = "short"; // "short", "long", "profile"
+    let currentMode = "short";
+    let currentAdminTab = "roles";
     let currentLongVideo = null;
     let activeShortForComments = null;
     let currentUser = null;
@@ -1497,7 +1557,6 @@
       }
     }
 
-    // --- WYSZUKIWANIE @ Z WYNIKAMI I IKONKAMI ---
     window.handleSearchInput = (e) => {
       const val = e.target.value;
       searchQuery = val.trim();
@@ -1545,7 +1604,6 @@
       renderApp();
     };
 
-    // --- SUBSKRYPCJE ---
     function getSubscriberCount(authorUid) {
       let count = 0;
       allUsers.forEach(u => {
@@ -1597,7 +1655,6 @@
       }
     };
 
-    // --- ZMIANA AVATARA URL ---
     window.updateMyAvatarUrl = async (url) => {
       if (!currentUser) return;
       try {
@@ -1722,18 +1779,86 @@
       renderPublicProfile(currentUser.uid);
     };
 
-    // --- PANEL ADMINA I MODERACJI ---
+    // --- PANEL ADMINA I ZAKŁADKI (ROLE, WERYFIKACJA, ZGŁOSZENIA) ---
     window.openAdminPanel = () => {
       closeModal("profileModal");
       document.getElementById("adminModal").classList.add("open");
+      switchAdminTab(currentAdminTab);
+    };
+
+    window.switchAdminTab = (tabName) => {
+      currentAdminTab = tabName;
+      document.getElementById("adminTabRoles").classList.toggle("active", tabName === "roles");
+      document.getElementById("adminTabVerification").classList.toggle("active", tabName === "verification");
+      document.getElementById("adminTabReports").classList.toggle("active", tabName === "reports");
+
+      document.getElementById("adminSectionRoles").style.display = tabName === "roles" ? "block" : "none";
+      document.getElementById("adminSectionVerification").style.display = tabName === "verification" ? "block" : "none";
+      document.getElementById("adminSectionReports").style.display = tabName === "reports" ? "block" : "none";
+
       renderAdminPanelLists();
     };
 
     function renderAdminPanelLists() {
+      const rolesBox = document.getElementById("adminUsersRolesList");
+      const verifBox = document.getElementById("adminUsersVerificationList");
       const reportedBox = document.getElementById("adminReportedList");
-      const usersBox = document.getElementById("adminUsersList");
-      if (!reportedBox || !usersBox) return;
+      if (!rolesBox || !verifBox || !reportedBox) return;
 
+      const canEditRoles = currentUser && (currentUser.isFounder || currentUser.isAdmin);
+
+      // 1. LISTA RÓL
+      if (allUsers.length === 0) {
+        rolesBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
+      } else {
+        rolesBox.innerHTML = allUsers.map(u => {
+          const isTargetFounder = u.email && u.email.toLowerCase() === FOUNDER_EMAIL;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
+              <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
+                ${isTargetFounder ? '<span class="badge badge-founder">Właściciel</span>' : ''}
+                ${u.isAdmin && !isTargetFounder ? '<span class="badge badge-admin-role">Admin</span>' : ''}
+                ${u.isMod ? '<span class="badge badge-mod-role">Mod</span>' : ''}
+              </div>
+              ${canEditRoles && !isTargetFounder ? `
+                <div style="display:flex; gap:4px; flex-shrink:0;">
+                  <button onclick="toggleUserRole('${u.uid}', 'isAdmin', ${!u.isAdmin})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isAdmin ? '#7f1d1d' : '#374151'};">
+                    ${u.isAdmin ? '-Admin' : '+Admin'}
+                  </button>
+                  <button onclick="toggleUserRole('${u.uid}', 'isMod', ${!u.isMod})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isMod ? '#7f1d1d' : '#0369a1'};">
+                    ${u.isMod ? '-Mod' : '+Mod'}
+                  </button>
+                </div>
+              ` : '<span style="font-size:11px; color:var(--text-muted);">Zablokowane</span>'}
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 2. LISTA WERYFIKACJI
+      if (allUsers.length === 0) {
+        verifBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
+      } else {
+        verifBox.innerHTML = allUsers.map(u => {
+          const isTargetFounder = u.email && u.email.toLowerCase() === FOUNDER_EMAIL;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
+              <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:5px;">
+                <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
+                ${u.isVerified ? '<span class="verified-badge">✓</span>' : ''}
+              </div>
+              ${canEditRoles && !isTargetFounder ? `
+                <button onclick="toggleUserRole('${u.uid}', 'isVerified', ${!u.isVerified})" class="icon-btn" style="height:28px; font-size:11px; background:${u.isVerified ? '#7f1d1d' : '#0369a1'}; flex-shrink:0;">
+                  ${u.isVerified ? 'Odbierz ✓' : 'Nadaj ✓'}
+                </button>
+              ` : '<span style="font-size:11px; color:var(--text-muted);">Zablokowane</span>'}
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 3. LISTA ZGŁOSZEŃ
       const flagged = allVideos.filter(v => (v.reports || 0) > 0);
       if (flagged.length === 0) {
         reportedBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
@@ -1754,43 +1879,13 @@
           `;
         }).join("");
       }
-
-      if (allUsers.length === 0) {
-        usersBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
-      } else {
-        const canEditRoles = currentUser && (currentUser.isFounder || currentUser.isAdmin);
-        usersBox.innerHTML = allUsers.map(u => {
-          const isTargetFounder = u.email && u.email.toLowerCase() === FOUNDER_EMAIL;
-          return `
-            <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:8px; border-radius:8px; gap:8px;">
-              <div style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-                <strong>${escapeHtml(u.displayName)}</strong> (${escapeHtml(u.handle)})
-                ${isTargetFounder ? '<span class="badge badge-founder">Właściciel</span>' : ''}
-                ${u.isAdmin && !isTargetFounder ? '<span class="badge badge-admin-role">Admin</span>' : ''}
-                ${u.isMod ? '<span class="badge badge-mod-role">Mod</span>' : ''}
-              </div>
-              ${canEditRoles && !isTargetFounder ? `
-                <div style="display:flex; gap:4px; flex-shrink:0;">
-                  <button onclick="toggleUserRole('${u.uid}', 'isAdmin', ${!u.isAdmin})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isAdmin ? '#7f1d1d' : '#374151'};">
-                    ${u.isAdmin ? '-Admin' : '+Admin'}
-                  </button>
-                  <button onclick="toggleUserRole('${u.uid}', 'isMod', ${!u.isMod})" class="icon-btn" style="height:26px; font-size:10px; background:${u.isMod ? '#7f1d1d' : '#0369a1'};">
-                    ${u.isMod ? '-Mod' : '+Mod'}
-                  </button>
-                </div>
-              ` : '<span style="font-size:11px; color:var(--text-muted);">Zablokowane</span>'}
-            </div>
-          `;
-        }).join("");
-      }
     }
 
-    // Usuwanie samej flagi zgłoszenia bez kasowania filmu
     window.dismissReport = async (videoId) => {
       if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin && !currentUser.isMod)) return;
       try {
         await updateDoc(doc(db, "videos", videoId), { reports: 0 });
-        alert("Zgłoszenie zostało usunięte (wyczyszczono licznik zgłoszeń).");
+        alert("Zgłoszenie zostało usunięte.");
         renderAdminPanelLists();
       } catch (e) {
         alert("Błąd podczas usuwania zgłoszenia: " + e.message);
@@ -1801,14 +1896,13 @@
       if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin)) return;
       try {
         await updateDoc(doc(db, "users", targetUid), { [roleKey]: newStatus });
-        alert("Zaktualizowano rangę użytkownika!");
+        alert("Zaktualizowano uprawnienia!");
         renderAdminPanelLists();
       } catch (e) {
-        alert("Błąd zmiany rangi: " + e.message);
+        alert("Błąd zmiany uprawnień: " + e.message);
       }
     };
 
-    // --- INTERAKCJE WIDEO ---
     function attachVideoInteractions(cardEl, videoEl, videoId, isShort = true) {
       let lastClick = 0;
       const layer = cardEl.querySelector(isShort ? '.video-interaction-layer' : '#longInteractionLayer');
