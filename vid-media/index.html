@@ -405,7 +405,6 @@
       line-height: 1;
     }
 
-    /* WYCENTROWANY ZNACZEK WERYFIKACJI */
     .verified-badge {
       display: inline-flex;
       align-items: center;
@@ -819,7 +818,6 @@
       flex-shrink: 0;
     }
 
-    /* ZAKŁADKI W PANELU ADMINA */
     .admin-tabs {
       display: flex;
       gap: 6px;
@@ -950,7 +948,7 @@
     <span>VID MEDIA — Zero Reklam. Tylko Filmy.<span class="banner-desktop-extra"> 100% bez banerów i płatności.</span></span>
   </div>
 
-  <!-- SEARCH BAR Z PODPOWIEDZIAMI PO @ -->
+  <!-- SEARCH BAR -->
   <div id="searchBarContainer" class="search-container" style="display: none;">
     <div class="search-box-wrapper">
       <div class="search-box">
@@ -1017,7 +1015,7 @@
     </div>
   </main>
 
-  <!-- PUBLIC PROFILE VIEW (#profile/id) -->
+  <!-- PUBLIC PROFILE VIEW -->
   <main id="profileView">
     <div class="public-profile-header">
       <div style="display: flex; align-items: center; gap: 18px;">
@@ -1187,7 +1185,7 @@
     </div>
   </div>
 
-  <!-- ADMIN PANEL MODAL Z 3 ZAKŁADKAMI -->
+  <!-- ADMIN PANEL MODAL -->
   <div id="adminModal" class="modal-backdrop">
     <div class="modal-card" style="max-width: 580px;">
       <div class="modal-header">
@@ -1195,7 +1193,7 @@
         <button class="close-btn" onclick="closeModal('adminModal')">✕</button>
       </div>
 
-      <!-- ZAKŁADKI NA GÓRZE -->
+      <!-- ZAKŁADKI -->
       <div class="admin-tabs">
         <button id="adminTabRoles" class="admin-tab-btn active" onclick="switchAdminTab('roles')">Role</button>
         <button id="adminTabVerification" class="admin-tab-btn" onclick="switchAdminTab('verification')">Weryfikacja</button>
@@ -1218,10 +1216,10 @@
         <div id="adminUsersVerificationList" style="display:flex; flex-direction:column; gap:8px; max-height: 300px; overflow-y: auto;"></div>
       </div>
 
-      <!-- SEKCJA 3: ZGŁOSZENIA -->
+      <!-- SEKCJA 3: ZGŁOSZENIA Z OPCJĄ PODGLĄDU -->
       <div id="adminSectionReports" style="display:none;">
         <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-          Przeglądaj zgłoszenia — możesz odrzucić samo zgłoszenie lub usunąć cały film.
+          Przeglądaj zgłoszone materiały, odtwarzaj je, usuwaj zgłoszenia lub kasuj filmy.
         </div>
         <div id="adminReportedList" style="display:flex; flex-direction:column; gap:8px; max-height: 300px; overflow-y: auto;"></div>
       </div>
@@ -1779,7 +1777,7 @@
       renderPublicProfile(currentUser.uid);
     };
 
-    // --- PANEL ADMINA I ZAKŁADKI (ROLE, WERYFIKACJA, ZGŁOSZENIA) ---
+    // --- PANEL ADMINA I ZAKŁADKI ---
     window.openAdminPanel = () => {
       closeModal("profileModal");
       document.getElementById("adminModal").classList.add("open");
@@ -1807,7 +1805,7 @@
 
       const canEditRoles = currentUser && (currentUser.isFounder || currentUser.isAdmin);
 
-      // 1. LISTA RÓL
+      // 1. ROLE
       if (allUsers.length === 0) {
         rolesBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
       } else {
@@ -1836,7 +1834,7 @@
         }).join("");
       }
 
-      // 2. LISTA WERYFIKACJI
+      // 2. WERYFIKACJA
       if (allUsers.length === 0) {
         verifBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak użytkowników w bazie.</div>`;
       } else {
@@ -1858,7 +1856,7 @@
         }).join("");
       }
 
-      // 3. LISTA ZGŁOSZEŃ
+      // 3. ZGŁOSZENIA Z OPCJĄ PODGLĄDU
       const flagged = allVideos.filter(v => (v.reports || 0) > 0);
       if (flagged.length === 0) {
         reportedBox.innerHTML = `<div style="font-size:12px; color:#a1a1aa;">Brak zgłoszonych filmów.</div>`;
@@ -1872,6 +1870,7 @@
                 <strong>${escapeHtml(v.title)}</strong> (${v.reports} zgł.) od ${escapeHtml(aName)}
               </div>
               <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button onclick="previewReportedVideo('${v.id}')" class="icon-btn" style="background:#374151; height:28px; font-size:11px;" title="Odtwórz i sprawdź film">▶️ Odtwórz</button>
                 <button onclick="dismissReport('${v.id}')" class="icon-btn" style="background:#0369a1; height:28px; font-size:11px;">Usuń zgłoszenie</button>
                 <button onclick="deleteVideoById('${v.id}')" class="icon-btn" style="background:#7f1d1d; height:28px; font-size:11px;">Usuń film</button>
               </div>
@@ -1880,6 +1879,21 @@
         }).join("");
       }
     }
+
+    // Funkcja podglądu zgłoszonego filmu
+    window.previewReportedVideo = (id) => {
+      const v = allVideos.find(item => item.id === id);
+      if (!v) return;
+      closeModal("adminModal");
+      if (v.type === 'short') {
+        currentMode = 'short';
+        updateUrlHash('short', v.id);
+        applyModeUI();
+        setTimeout(() => scrollToShort(v.id), 100);
+      } else {
+        selectLongVideo(v.id);
+      }
+    };
 
     window.dismissReport = async (videoId) => {
       if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin && !currentUser.isMod)) return;
