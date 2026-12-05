@@ -1296,17 +1296,16 @@
     let searchQuery = "";
     let isInternalNavigation = false;
 
-    async function getUserProfile(user) {
+async function getUserProfile(user) {
       if (!user) return null;
-      const isFounder = user.email && user.email.toLowerCase() === FOUNDER_EMAIL;
 
       try {
         const userDocRef = doc(db, "users", user.uid);
         let userSnap = await getDoc(userDocRef);
 
         if (!userSnap.exists()) {
-          const defaultName = isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]);
-          const defaultHandle = isFounder ? "@dorsz215pl" : ("@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, ""));
+          const defaultName = user.displayName || user.email.split("@")[0];
+          const defaultHandle = "@" + defaultName.toLowerCase().replace(/[^a-z0-9_]/g, "");
           
           await setDoc(userDocRef, {
             displayName: defaultName,
@@ -1314,8 +1313,9 @@
             email: user.email,
             avatarUrl: "",
             subscriptions: [],
-            isVerified: isFounder ? true : false,
-            isAdmin: isFounder ? true : false,
+            isFounder: false, // Domyślnie false dla nowych użytkowników
+            isVerified: false,
+            isAdmin: false,
             isMod: false
           });
           userSnap = await getDoc(userDocRef);
@@ -1326,13 +1326,13 @@
           return {
             uid: user.uid,
             email: user.email,
-            displayName: isFounder ? "Dorsz215PL" : (data.displayName || "Użytkownik"),
-            handle: isFounder ? "@dorsz215pl" : (data.handle || ("@" + user.email.split("@")[0])),
+            displayName: data.displayName || "Użytkownik",
+            handle: data.handle || ("@" + user.email.split("@")[0]),
             avatarUrl: data.avatarUrl || "",
             subscriptions: data.subscriptions || [],
-            isFounder: isFounder,
-            isVerified: isFounder ? true : (data.isVerified === true),
-            isAdmin: isFounder ? true : (data.isAdmin === true),
+            isFounder: data.isFounder === true, // Sprawdza pole z bazy
+            isVerified: (data.isFounder === true) || (data.isVerified === true),
+            isAdmin: (data.isFounder === true) || (data.isAdmin === true),
             isMod: data.isMod === true
           };
         }
@@ -1343,17 +1343,17 @@
       return {
         uid: user.uid,
         email: user.email,
-        displayName: isFounder ? "Dorsz215PL" : (user.displayName || user.email.split("@")[0]),
-        handle: isFounder ? "@dorsz215pl" : ("@" + user.email.split("@")[0]),
+        displayName: user.displayName || user.email.split("@")[0],
+        handle: "@" + user.email.split("@")[0],
         avatarUrl: "",
         subscriptions: [],
-        isFounder: isFounder,
-        isVerified: isFounder ? true : false,
-        isAdmin: isFounder ? true : false,
+        isFounder: false,
+        isVerified: false,
+        isAdmin: false,
         isMod: false
       };
     }
-
+    
     onAuthStateChanged(auth, async (user) => {
       currentUser = await getUserProfile(user);
       updateAuthUI();
