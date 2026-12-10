@@ -2004,6 +2004,24 @@
       }
     };
 
+    window.clearPunishment = async (targetUid, type) => {
+      if (!currentUser || (!currentUser.isFounder && !currentUser.isAdmin && !currentUser.isMod)) return;
+      const targetUser = allUsers.find(u => u.uid === targetUid);
+      const label = type === "ban" ? "bana" : "shadow bana";
+      if (!confirm(`Czy na pewno chcesz przedwcześnie zdjąć ${label} użytkownikowi ${targetUser ? targetUser.handle : targetUid}?`)) return;
+
+      const fieldName = type === "ban" ? "banUntil" : "shadowBanUntil";
+      try {
+        await updateDoc(doc(db, "users", targetUid), { [fieldName]: 0 });
+        if (targetUser) targetUser[fieldName] = 0;
+        alert(`Przedwcześnie zdjęto ${label}.`);
+        renderAdminPanelLists();
+        renderApp();
+      } catch (e) {
+        alert("Błąd zdejmowania kary: " + e.message);
+      }
+    };
+
     function renderAdminPanelLists() {
       const rolesBox = document.getElementById("adminUsersRolesList");
       const verifBox = document.getElementById("adminUsersVerificationList");
@@ -2082,7 +2100,10 @@
                 ${isUserBanned(u) && isUserShadowBanned(u) ? ' • ' : ''}
                 ${isUserShadowBanned(u) ? `<span style="color:#c4b5fd;">👻 Shadow Ban: pozostało ${formatRemainingTime(u.shadowBanUntil)}</span>` : ''}
               </div>
-              <span style="font-size:10px; color:var(--text-muted); flex-shrink:0;">Trwa do wygaśnięcia</span>
+              <div style="display:flex; gap:4px; flex-shrink:0; flex-wrap:wrap;">
+                ${isUserBanned(u) ? `<button onclick="clearPunishment('${u.uid}', 'ban')" class="icon-btn" style="height:26px; font-size:10px; background:#065f46; border-color:#10b981;">Zdejmij bana</button>` : ''}
+                ${isUserShadowBanned(u) ? `<button onclick="clearPunishment('${u.uid}', 'shadowban')" class="icon-btn" style="height:26px; font-size:10px; background:#3730a3; border-color:#818cf8;">Zdejmij shadow</button>` : ''}
+              </div>
             </div>
           `).join("");
         }
