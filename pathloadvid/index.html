@@ -779,7 +779,6 @@
       text-shadow: 0 1px 4px #000;
     }
 
-    /* Inline bottom comments sheet for Shorts */
     .short-comments-sheet {
       width: 100%;
       height: 56%;
@@ -890,7 +889,6 @@
       transition: all 0.25s ease;
     }
 
-    /* Shrunk video when comments drawer is open */
     .long-player-column.comments-open .player-wrapper {
       width: 72%;
       max-width: 560px;
@@ -1874,13 +1872,23 @@
       return FOUNDER_EMAILS.includes(String(email).trim().toLowerCase());
     }
 
+    function sanitizeUrl(rawUrl) {
+      if (!rawUrl) return "";
+      const trimmed = String(rawUrl).trim();
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          return parsed.href;
+        }
+      } catch (e) {}
+      return "";
+    }
+
     function getUserRecordById(uid) {
       if (!uid) return null;
       return allUsers.find(u => u.uid === uid || u.id === uid) || null;
     }
 
-    // Pobiera komplet danych użytkownika po userId / uid (tak samo spójnie jak weryfikację):
-    // ikonka/avatarUrl, role (isFounder, isAdmin, isMod) oraz isVerified
     function getUserProfileById(uid, fallback = {}) {
       const fromStore = getUserRecordById(uid);
       const isCurrent = Boolean(currentUser && uid && currentUser.uid === uid);
@@ -1895,16 +1903,19 @@
       const isFounder = Boolean(
         fromStore?.isFounder === true ||
         (isCurrent && currentUser.isFounder === true) ||
+        fallback.isFounder === true ||
         isFounderEmail(email)
       );
       const isAdmin = Boolean(
         isFounder ||
         fromStore?.isAdmin === true ||
-        (isCurrent && currentUser.isAdmin === true)
+        (isCurrent && currentUser.isAdmin === true) ||
+        fallback.isAdmin === true
       );
       const isMod = Boolean(
         fromStore?.isMod === true ||
-        (isCurrent && currentUser.isMod === true)
+        (isCurrent && currentUser.isMod === true) ||
+        fallback.isMod === true
       );
       const isVerified = Boolean(
         isFounder ||
@@ -1944,6 +1955,19 @@
       };
     }
 
+    function getVideoAuthorMeta(video) {
+      return getUserProfileById(video.authorUid, {
+        displayName: video.authorName,
+        handle: video.authorHandle,
+        email: video.authorEmail,
+        avatarUrl: video.authorAvatarUrl,
+        isVerified: video.isVerified,
+        isFounder: video.isFounder,
+        isAdmin: video.isAdmin,
+        isMod: video.isMod
+      });
+    }
+
     function renderRoleAndVerifiedBadges(profile) {
       if (!profile) return "";
       let html = "";
@@ -1957,8 +1981,9 @@
     function renderAvatarElementHtml(profile, extraStyle = "", extraClass = "avatar") {
       const safeName = profile?.displayName || "U";
       const initial = escapeHtml(safeName[0] ? safeName[0].toUpperCase() : "U");
-      if (profile && profile.avatarUrl) {
-        const bgStyle = `background-image: url('${escapeHtml(profile.avatarUrl)}');${extraStyle ? " " + extraStyle : ""}`;
+      const safeUrl = sanitizeUrl(profile?.avatarUrl || "");
+      if (safeUrl) {
+        const bgStyle = `background-image: url("${escapeHtml(safeUrl.replace(/"/g, "%22"))}");${extraStyle ? " " + extraStyle : ""}`;
         return `<div class="${extraClass}" style="${bgStyle}"></div>`;
       }
       const noBgStyle = `background-image: none;${extraStyle ? " " + extraStyle : ""}`;
@@ -1967,8 +1992,9 @@
 
     function applyAvatarToDomEl(el, profile) {
       if (!el || !profile) return;
-      if (profile.avatarUrl) {
-        el.style.backgroundImage = `url('${profile.avatarUrl}')`;
+      const safeUrl = sanitizeUrl(profile.avatarUrl || "");
+      if (safeUrl) {
+        el.style.backgroundImage = `url("${safeUrl.replace(/"/g, "%22")}")`;
         el.textContent = "";
       } else {
         el.style.backgroundImage = "none";
@@ -2299,11 +2325,7 @@
         if (!canViewerSeeContentFromAuthor(v.authorUid)) return false;
         if (!searchQuery) return true;
         const q = searchQuery.toLowerCase();
-        const meta = getUserProfileById(v.authorUid, {
-          displayName: v.authorName,
-          handle: v.authorHandle,
-          isVerified: v.isVerified
-        });
+        const meta = getVideoAuthorMeta(v);
         const aName = meta.displayName.toLowerCase();
         const aHandle = meta.handle.toLowerCase();
         return (
@@ -2353,11 +2375,7 @@
       const renderLongCard = (v) => {
         const likedBy = v.likedBy || [];
         const likeCount = likedBy.length || v.likes || 0;
-        const meta = getUserProfileById(v.authorUid, {
-          displayName: v.authorName,
-          handle: v.authorHandle,
-          isVerified: v.isVerified
-        });
+        const meta = getVideoAuthorMeta(v);
         return `
           <div class="home-video-card" onclick="openVideoFromProfile('${v.id}', 'long')">
             <div class="home-video-thumb">
@@ -2378,11 +2396,7 @@
       const renderShortCard = (v) => {
         const likedBy = v.likedBy || [];
         const likeCount = likedBy.length || v.likes || 0;
-        const meta = getUserProfileById(v.authorUid, {
-          displayName: v.authorName,
-          handle: v.authorHandle,
-          isVerified: v.isVerified
-        });
+        const meta = getVideoAuthorMeta(v);
         return `
           <div class="home-short-card" onclick="openVideoFromProfile('${v.id}', 'short')">
             <div class="home-short-thumb">
@@ -2521,7 +2535,11 @@
 
     window.updateMyAvatarUrl = async (url) => {
       if (!currentUser) return;
-      const cleanUrl = (url || "").trim();
+      const cleanUrl = sanitizeUrl((url || "").trim());
+      if ((url || "").trim() && !cleanUrl) {
+        alert("Podaj poprawny link zaczynający się od https:// lub http://");
+        return;
+      }
       try {
         await updateDoc(doc(db, "users", currentUser.uid), { avatarUrl: cleanUrl });
         currentUser.avatarUrl = cleanUrl;
@@ -2542,6 +2560,8 @@
       const meta = getUserProfileById(authorUid, {
         displayName: userVideos[0]?.authorName || "Twórca pathloadvid",
         handle: userVideos[0]?.authorHandle || "@tworca",
+        email: userVideos[0]?.authorEmail || "",
+        avatarUrl: userVideos[0]?.authorAvatarUrl || "",
         isVerified: userVideos[0]?.isVerified
       });
 
@@ -2745,6 +2765,54 @@
     }
 
     /* ================= SHORTS RENDERING ================= */
+    function renderShortAuthorBlockHtml(meta, video) {
+      const authorSubbed = video.authorUid ? isSubscribedTo(video.authorUid) : false;
+      const showSubBtn = !(currentUser && currentUser.uid === video.authorUid);
+      return `
+        <div class="short-author" onclick="goToAuthorProfileByUidOrHandle('${escapeHtml(meta.uid || '')}', '${escapeHtml(meta.handle)}')">
+          ${renderAvatarElementHtml(meta)}
+          <div>
+            <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              ${escapeHtml(meta.displayName)}${renderRoleAndVerifiedBadges(meta)}
+            </div>
+            <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(meta.handle)}</div>
+          </div>
+        </div>
+        ${showSubBtn ? `
+          <button class="icon-btn short-sub-btn ${authorSubbed ? 'btn-subscribed' : 'btn-sub'}" onclick="toggleSubscribe('${video.authorUid}')" style="height:28px; padding:0 10px; border-radius:99px; font-size:11px;">
+            ${authorSubbed ? 'Subskrybowany' : 'Subskrybuj'}
+          </button>
+        ` : ''}
+      `;
+    }
+
+    function renderShortActionsBlockHtml(video, isLiked, likeCount, visibleCommentsCount) {
+      return `
+        <button class="action-circle" onclick="toggleLikeVideo('${video.id}')">
+          <div class="circle-icon short-like-icon" style="${isLiked ? 'color: var(--accent);' : ''}">❤️</div>
+          <span class="short-like-count">${likeCount}</span>
+        </button>
+        <button class="action-circle" onclick="toggleShortComments('${video.id}')">
+          <div class="circle-icon">💬</div>
+          <span class="short-comment-count">${visibleCommentsCount}</span>
+        </button>
+        <button class="action-circle" onclick="shareVideo('${escapeHtml(video.title)}')">
+          <div class="circle-icon">🔗</div>
+          <span>Udostępnij</span>
+        </button>
+        <button class="action-circle" onclick="reportVideo('${video.id}')">
+          <div class="circle-icon">🚩</div>
+          <span>Zgłoś</span>
+        </button>
+        ${canDeleteVideo(video) ? `
+          <button class="action-circle" onclick="deleteVideoById('${video.id}')">
+            <div class="circle-icon" style="background:#7f1d1d;">🗑️</div>
+            <span>Usuń</span>
+          </button>
+        ` : ''}
+      `;
+    }
+
     function renderShorts() {
       const container = document.getElementById("shortsView");
       if (!container) return;
@@ -2762,15 +2830,8 @@
         const likedBy = video.likedBy || [];
         const isLiked = myId && likedBy.includes(myId);
         const likeCount = likedBy.length || video.likes || 0;
-        const authorSubbed = video.authorUid ? isSubscribedTo(video.authorUid) : false;
         const visibleComments = (video.comments || []).filter(c => canViewerSeeContentFromAuthor(c.authorUid));
-
-        const meta = getUserProfileById(video.authorUid, {
-          displayName: video.authorName,
-          handle: video.authorHandle,
-          isVerified: video.isVerified
-        });
-
+        const meta = getVideoAuthorMeta(video);
         const isCommentsOpen = openShortCommentsId === video.id;
 
         return `
@@ -2780,48 +2841,14 @@
               <div class="video-interaction-layer"></div>
               <div class="short-overlay">
                 <div class="short-author-row">
-                  <div class="short-author" onclick="goToAuthorProfileByUidOrHandle('${escapeHtml(meta.uid || '')}', '${escapeHtml(meta.handle)}')">
-                    ${renderAvatarElementHtml(meta)}
-                    <div>
-                      <div style="font-weight:800; font-size:14px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                        ${escapeHtml(meta.displayName)}${renderRoleAndVerifiedBadges(meta)}
-                      </div>
-                      <div style="font-size:12px; color:#d4d4d8;">${escapeHtml(meta.handle)}</div>
-                    </div>
-                  </div>
-                  ${currentUser && currentUser.uid === video.authorUid ? '' : `
-                    <button class="icon-btn short-sub-btn ${authorSubbed ? 'btn-subscribed' : 'btn-sub'}" onclick="toggleSubscribe('${video.authorUid}')" style="height:28px; padding:0 10px; border-radius:99px; font-size:11px;">
-                      ${authorSubbed ? 'Subskrybowany' : 'Subskrybuj'}
-                    </button>
-                  `}
+                  ${renderShortAuthorBlockHtml(meta, video)}
                 </div>
                 <div class="short-title">${escapeHtml(video.title)}</div>
                 <div class="short-desc">${escapeHtml(video.description || '')}</div>
               </div>
 
               <div class="short-actions">
-                <button class="action-circle" onclick="toggleLikeVideo('${video.id}')">
-                  <div class="circle-icon short-like-icon" style="${isLiked ? 'color: var(--accent);' : ''}">❤️</div>
-                  <span class="short-like-count">${likeCount}</span>
-                </button>
-                <button class="action-circle" onclick="toggleShortComments('${video.id}')">
-                  <div class="circle-icon">💬</div>
-                  <span class="short-comment-count">${visibleComments.length}</span>
-                </button>
-                <button class="action-circle" onclick="shareVideo('${escapeHtml(video.title)}')">
-                  <div class="circle-icon">🔗</div>
-                  <span>Udostępnij</span>
-                </button>
-                <button class="action-circle" onclick="reportVideo('${video.id}')">
-                  <div class="circle-icon">🚩</div>
-                  <span>Zgłoś</span>
-                </button>
-                ${canDeleteVideo(video) ? `
-                  <button class="action-circle" onclick="deleteVideoById('${video.id}')">
-                    <div class="circle-icon" style="background:#7f1d1d;">🗑️</div>
-                    <span>Usuń</span>
-                  </button>
-                ` : ''}
+                ${renderShortActionsBlockHtml(video, isLiked, likeCount, visibleComments.length)}
               </div>
             </div>
 
@@ -2865,21 +2892,18 @@
         const likedBy = video.likedBy || [];
         const isLiked = myId && likedBy.includes(myId);
         const likeCount = likedBy.length || video.likes || 0;
-        const likeIcon = card.querySelector(".short-like-icon");
-        const likeSpan = card.querySelector(".short-like-count");
-        if (likeIcon) likeIcon.style.color = isLiked ? "var(--accent)" : "";
-        if (likeSpan) likeSpan.textContent = likeCount;
+        const visibleCount = (video.comments || []).filter(c => canViewerSeeContentFromAuthor(c.authorUid)).length;
+        const meta = getVideoAuthorMeta(video);
 
-        const subBtn = card.querySelector(".short-sub-btn");
-        if (subBtn && video.authorUid) {
-          const subbed = isSubscribedTo(video.authorUid);
-          subBtn.textContent = subbed ? "Subskrybowany" : "Subskrybuj";
-          subBtn.className = `icon-btn short-sub-btn ${subbed ? 'btn-subscribed' : 'btn-sub'}`;
+        const authorRow = card.querySelector(".short-author-row");
+        if (authorRow) {
+          authorRow.innerHTML = renderShortAuthorBlockHtml(meta, video);
         }
 
-        const visibleCount = (video.comments || []).filter(c => canViewerSeeContentFromAuthor(c.authorUid)).length;
-        const cCount = card.querySelector(".short-comment-count");
-        if (cCount) cCount.textContent = visibleCount;
+        const actionsBox = card.querySelector(".short-actions");
+        if (actionsBox) {
+          actionsBox.innerHTML = renderShortActionsBlockHtml(video, isLiked, likeCount, visibleCount);
+        }
 
         const sheetHeader = card.querySelector(".sheet-header-row span");
         if (sheetHeader) sheetHeader.textContent = `Komentarze (${visibleCount})`;
@@ -2974,11 +2998,7 @@
       upNext.innerHTML = longList.map(v => {
         const likedBy = v.likedBy || [];
         const likeCount = likedBy.length || v.likes || 0;
-        const meta = getUserProfileById(v.authorUid, {
-          displayName: v.authorName,
-          handle: v.authorHandle,
-          isVerified: v.isVerified
-        });
+        const meta = getVideoAuthorMeta(v);
         return `
           <div class="up-next-card" onclick="selectLongVideo('${v.id}')">
             <div class="up-next-thumb">
@@ -3003,11 +3023,7 @@
       }
 
       document.getElementById("longVideoTitle").textContent = video.title;
-      const meta = getUserProfileById(video.authorUid, {
-        displayName: video.authorName,
-        handle: video.authorHandle,
-        isVerified: video.isVerified
-      });
+      const meta = getVideoAuthorMeta(video);
 
       const authorBox = document.getElementById("longVideoAuthorBox");
       if (authorBox) authorBox.onclick = () => goToAuthorProfileByUidOrHandle(meta.uid || "", meta.handle);
@@ -3248,10 +3264,14 @@
       const type = document.getElementById("videoType").value;
       const title = sanitizeText(document.getElementById("videoTitle").value.trim());
       const desc = sanitizeText(document.getElementById("videoDesc").value.trim());
-      const videoUrl = document.getElementById("videoUrlInput").value.trim();
+      const rawUrl = document.getElementById("videoUrlInput").value.trim();
+      const videoUrl = sanitizeUrl(rawUrl);
       const statusEl = document.getElementById("uploadStatus");
       const submitBtn = document.getElementById("uploadSubmitBtn");
-      if (!videoUrl) return;
+      if (!videoUrl) {
+        if (statusEl) statusEl.textContent = "Podaj poprawny link http:// lub https://";
+        return;
+      }
 
       const meMeta = getUserProfileById(currentUser.uid, currentUser);
 
@@ -3266,6 +3286,8 @@
           authorUid: currentUser.uid,
           authorName: meMeta.displayName,
           authorHandle: meMeta.handle,
+          authorEmail: meMeta.email || "",
+          authorAvatarUrl: meMeta.avatarUrl || "",
           isVerified: meMeta.isVerified,
           likes: 0,
           likedBy: [],
@@ -3638,7 +3660,7 @@
 
     window.filterByCurrentAuthor = () => {
       if (currentLongVideo) {
-        const meta = getUserProfileById(currentLongVideo.authorUid, { handle: currentLongVideo.authorHandle });
+        const meta = getVideoAuthorMeta(currentLongVideo);
         window.searchByAuthor(meta.handle);
       }
     };
