@@ -1,0 +1,1631 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Panel transmisji Firebase</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eceef2;
+        --surface: #ffffff;
+        --surface2: #f2f4f8;
+        --line: #d7dbe3;
+        --text: #16181d;
+        --muted: #5b6270;
+        --red: #d92c22;
+        --red-soft: rgba(217, 44, 34, .1);
+        --amber: #b97a08;
+        --amber-soft: rgba(245, 166, 35, .16);
+        --teal: #0e8a6d;
+        --teal-soft: rgba(47, 191, 155, .14);
+        --gray-soft: rgba(120, 128, 145, .16);
+        --shadow: 0 10px 30px rgba(20, 22, 30, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e0f12;
+          --surface: #17191f;
+          --surface2: #1f222b;
+          --line: #2b2f3b;
+          --text: #f2f3f5;
+          --muted: #9aa1b1;
+          --red: #f0433a;
+          --red-soft: rgba(240, 67, 58, .14);
+          --amber: #f5a623;
+          --amber-soft: rgba(245, 166, 35, .14);
+          --teal: #2fbf9b;
+          --teal-soft: rgba(47, 191, 155, .13);
+          --gray-soft: rgba(154, 161, 177, .14);
+          --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      [hidden] { display: none !important; }
+      button, input, textarea, select { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: .45; }
+      a { color: inherit; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+      /* ---------- przyciski i pola ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 42px; padding: 9px 16px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface2); color: var(--text);
+        font-weight: 600; font-size: 15px; text-decoration: none;
+      }
+      .btn:hover:not(:disabled) { border-color: var(--muted); }
+      .btn-primary { background: var(--red); border-color: var(--red); color: #fff; }
+      .btn-primary:hover:not(:disabled) { border-color: var(--red); filter: brightness(1.08); }
+      .btn-ghost { background: transparent; }
+      .btn-small { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+      .icon-btn {
+        width: 38px; height: 38px; flex: 0 0 38px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: var(--surface2); font-size: 16px; line-height: 1;
+      }
+      .icon-btn:hover:not(:disabled) { border-color: var(--muted); }
+      .icon-btn.danger:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+      label.field { display: block; margin: 0 0 12px; }
+      label.field > span {
+        display: block; font-size: 13px; font-weight: 600;
+        color: var(--muted); margin-bottom: 5px;
+      }
+      input[type="text"], input[type="email"], input[type="password"], input[type="url"], textarea {
+        width: 100%; min-height: 44px; padding: 10px 12px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface2); color: var(--text);
+        font-size: 16px;
+      }
+      textarea { min-height: 96px; resize: vertical; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; line-height: 1.5; }
+      input:focus, textarea:focus { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+      .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+      .error-box {
+        background: var(--red-soft); border: 1px solid var(--red); color: var(--text);
+        border-radius: 10px; padding: 11px 14px; font-size: 14px; margin: 0 0 14px;
+      }
+      .banner {
+        background: var(--amber-soft); border: 1px solid var(--amber);
+        border-radius: 12px; padding: 12px 16px; margin: 0 0 16px;
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 15px;
+      }
+      .banner .spacer { flex: 1; }
+
+      /* ---------- logowanie / PIN ---------- */
+      .auth-wrap {
+        min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+        padding: 20px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .auth-card {
+        width: 100%; max-width: 430px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+        padding: 28px 24px;
+      }
+      .auth-card h1 { font-size: 26px; font-weight: 800; margin: 0 0 6px; letter-spacing: -.01em; }
+      .auth-card .sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
+      .auth-card .btn-primary { width: 100%; min-height: 48px; font-size: 16px; }
+      .btn-google {
+        width: 100%; min-height: 52px; font-size: 16px; gap: 12px;
+        background: #fff; border-color: #dadce0; color: #1f1f1f;
+      }
+      .btn-google:hover:not(:disabled) { border-color: #b9bdc6; background: #f8f9fa; }
+      .btn-google svg { flex: 0 0 20px; }
+      .auth-account { text-align: center; font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+      .auth-account b { color: var(--text); }
+      .auth-divider {
+        display: flex; align-items: center; gap: 12px;
+        color: var(--muted); font-size: 13px; font-weight: 600; margin: 18px 0;
+      }
+      .auth-divider::before, .auth-divider::after {
+        content: ""; flex: 1; border-top: 1px solid var(--line);
+      }
+      .auth-alt { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+      .auth-alt .btn { width: 100%; }
+      .pin-input { text-align: center; font-size: 26px !important; letter-spacing: .45em; font-family: "IBM Plex Mono", monospace; }
+      details.help { margin-top: 18px; }
+      details.help summary {
+        cursor: pointer; font-weight: 600; font-size: 15px; padding: 10px 2px; min-height: 38px;
+      }
+      .help ol { margin: 6px 0 12px; padding-left: 22px; font-size: 14px; color: var(--muted); }
+      .help ol li { margin-bottom: 6px; }
+      .help ol b, .help ol code { color: var(--text); }
+      .rules-pre {
+        background: var(--surface2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 12px; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; line-height: 1.5;
+        overflow-x: auto; white-space: pre; max-height: 260px; overflow-y: auto; margin: 0 0 10px;
+      }
+
+      /* ---------- panel ---------- */
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+      .statusbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px;
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-weight: 800; font-size: 14px; letter-spacing: .04em;
+        padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .badge .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: 0 0 10px; }
+      .badge[data-tryb="kolejka"] { background: var(--red-soft); border-color: var(--red); }
+      .badge[data-tryb="kolejka"] .dot { background: var(--red); animation: pulse 1.4s infinite; }
+      .badge[data-tryb="przerwa"] { background: var(--amber-soft); border-color: var(--amber); }
+      .badge[data-tryb="przerwa"] .dot { background: var(--amber); }
+      .badge[data-tryb="petla"] { background: var(--teal-soft); border-color: var(--teal); }
+      .badge[data-tryb="petla"] .dot { background: var(--teal); }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+      @media (prefers-reduced-motion: reduce) { .badge .dot { animation: none !important; } }
+      .conn { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+      .conn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+      .conn.ok .dot { background: var(--teal); }
+      .conn.err .dot { background: var(--red); }
+      .statusbar .spacer { flex: 1; }
+
+      .modegrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+      .mode-btn {
+        text-align: left; padding: 14px 16px; border-radius: 14px;
+        border: 2px solid var(--line); background: var(--surface); color: var(--text);
+        min-height: 76px;
+      }
+      .mode-btn .mode-name { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 17px; }
+      .mode-btn .mode-name .dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; }
+      .mode-btn .mode-sub { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); font-weight: 400; }
+      .mode-btn[data-tryb="przerwa"] .dot { background: var(--amber); }
+      .mode-btn[data-tryb="petla"] .dot { background: var(--teal); }
+      .mode-btn[data-tryb="kolejka"] .dot { background: var(--red); }
+      .mode-btn[data-tryb="stop"] .dot { background: var(--muted); }
+      .mode-btn.active[data-tryb="przerwa"] { border-color: var(--amber); background: var(--amber-soft); }
+      .mode-btn.active[data-tryb="petla"] { border-color: var(--teal); background: var(--teal-soft); }
+      .mode-btn.active[data-tryb="kolejka"] { border-color: var(--red); background: var(--red-soft); }
+      .mode-btn.active[data-tryb="stop"] { border-color: var(--muted); background: var(--gray-soft); }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+      .col-main { display: grid; gap: 18px; min-width: 0; }
+      .col-side { position: sticky; top: 16px; display: grid; gap: 18px; min-width: 0; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; padding: 18px; box-shadow: var(--shadow);
+      }
+      .card h2 { font-size: 18px; font-weight: 800; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+      .card h2 .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
+      .card .card-sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+      .count {
+        font-size: 12px; font-weight: 700; color: var(--muted);
+        background: var(--surface2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 2px 9px;
+      }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .row > * { flex: 1 1 160px; }
+      .row .btn { flex: 0 0 auto; }
+      .add-single { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px; margin-bottom: 12px; }
+      .bulk { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 4px; }
+      .bulk .row { margin-top: 10px; align-items: center; }
+      .list { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+      .list:empty { margin: 0; }
+      .item {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--surface2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 8px 10px 8px 14px; min-width: 0;
+      }
+      .item .idx { font-family: "IBM Plex Mono", monospace; font-weight: 600; color: var(--muted); flex: 0 0 auto; }
+      .item .meta { flex: 1; min-width: 0; }
+      .item .title {
+        display: block; font-weight: 600; font-size: 15px; text-decoration: none;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 0;
+      }
+      .item .title:hover { text-decoration: underline; }
+      .item .url {
+        display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .empty-note { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
+      /* ---------- podgląd / odtwarzacz ---------- */
+      .screen {
+        position: relative; background: #000; border-radius: 12px; overflow: hidden;
+        aspect-ratio: 16 / 9; width: 100%;
+      }
+      .screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+      .screen .napis {
+        position: absolute; left: 0; right: 0; bottom: 7%; text-align: center;
+        color: #fff; font-weight: 800; font-size: clamp(18px, 4.5vw, 30px);
+        text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9);
+        padding: 0 16px; pointer-events: none;
+      }
+      .screen .tytul {
+        position: absolute; left: 14px; bottom: 14px; max-width: 82%;
+        background: rgba(0,0,0,.62); color: #fff; font-weight: 600; font-size: 15px;
+        padding: 7px 12px; border-radius: 8px; pointer-events: none;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .screen .msg {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        text-align: center; color: #e8eaf0; font-weight: 700; font-size: clamp(17px, 3.6vw, 26px);
+        padding: 24px; pointer-events: none;
+      }
+      .now-playing { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+      .now-playing b { color: var(--text); }
+      .side-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .side-actions .btn { flex: 1 1 auto; }
+
+      #toast {
+        position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
+        bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: var(--text); color: var(--bg); font-weight: 600; font-size: 15px;
+        padding: 12px 20px; border-radius: 999px; box-shadow: var(--shadow);
+        opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+        max-width: calc(100vw - 32px); text-align: center; z-index: 60;
+      }
+      #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      @media (max-width: 900px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+        .col-side { position: static; order: -1; }
+        .modegrid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 560px) {
+        .add-single { grid-template-columns: minmax(0, 1fr); }
+        .add-single .btn { width: 100%; }
+        .item .icon-btn { width: 36px; height: 36px; flex-basis: 36px; }
+        .mode-btn { padding: 12px 13px; min-height: 70px; }
+        .mode-btn .mode-name { font-size: 15px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============ PANEL: panel/index.html pod /MCTV/panel — tu i tylko tu jest logowanie ============ -->
+    <div id="view-app">
+      <!-- logowanie -->
+      <div id="view-login" class="auth-wrap">
+        <div class="auth-card">
+          <h1>Panel transmisji</h1>
+          <p class="sub">Zaloguj się kontem właściciela — przez Google albo e-mailem i hasłem — żeby zarządzać przerwą, pętlą i kolejką filmów.</p>
+          <div class="error-box" id="loginError" hidden></div>
+          <button class="btn btn-google" type="button" id="googleLoginBtn">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+            <span>Zaloguj przez Google</span>
+          </button>
+          <p class="auth-account">Tylko konto <b>dorianidsup@gmail.com</b></p>
+          <div class="auth-divider" aria-hidden="true">albo e-mail i hasło</div>
+          <form id="loginForm">
+            <label class="field">
+              <span>E-mail</span>
+              <input type="email" id="loginEmail" value="dorianidsup@gmail.com" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>Hasło (ustawione w Firebase)</span>
+              <input type="password" id="loginPassword" autocomplete="current-password" required />
+            </label>
+            <button class="btn btn-primary" type="submit" id="loginBtn">Zaloguj</button>
+          </form>
+          <div class="auth-alt">
+            <a class="btn btn-ghost" href="../index.html">← Odtwarzacz gościa (/MCTV/)</a>
+          </div>
+          <details class="help">
+            <summary>Pierwsze uruchomienie — co ustawić w Firebase</summary>
+            <ol>
+              <li><b>Authentication → Sign-in method</b> → włącz obie metody: <b>Google</b> oraz <b>E-mail/hasło</b>.</li>
+              <li>Do logowania hasłem: <b>Authentication → Users</b> → dodaj użytkownika <code>dorianidsup@gmail.com</code> i ustaw mu hasło tam, w konsoli. Przez Google logujesz się tym samym kontem, bez osobnego hasła.</li>
+              <li><b>Firestore Database</b> → utwórz bazę (jeśli jeszcze nie ma), potem zakładka <b>Rules</b> → wklej reguły poniżej → <b>Publish</b>.</li>
+              <li><b>Authentication → Settings → Authorized domains</b> → dodaj <code>dorsz215.github.io</code> (i domenę tej strony, jeśli otwierasz panel też tutaj), inaczej logowanie — zwłaszcza przez Google — nie przejdzie.</li>
+              <li>W repozytorium <b>MCTV</b> są dwa pliki: główny <code>index.html</code> to odtwarzacz gościa pod <code>dorsz215.github.io/MCTV/</code> (bez logowania i bez pobierania), a ten plik, <code>panel/index.html</code>, to panel z logowaniem pod <code>dorsz215.github.io/MCTV/panel</code> — tylko dla Ciebie. Bez hasha i bez osobnej ścieżki odtwarzacza.</li>
+              <li>Zaloguj się i ustaw dodatkowy <b>PIN</b> przy pierwszym wejściu.</li>
+            </ol>
+            <pre class="rules-pre"></pre>
+            <button class="btn btn-small" type="button" data-copy-rules>Kopiuj reguły Firestore</button>
+          </details>
+        </div>
+      </div>
+
+      <!-- PIN -->
+      <div id="view-pin" class="auth-wrap" hidden>
+        <div class="auth-card">
+          <h1 id="pinTitle">Podaj PIN</h1>
+          <p class="sub" id="pinSub">Dodatkowe zabezpieczenie panelu.</p>
+          <div class="error-box" id="pinError" hidden></div>
+          <form id="pinForm">
+            <label class="field">
+              <span id="pinLabel">PIN (4–8 cyfr)</span>
+              <input class="pin-input" type="password" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required />
+            </label>
+            <label class="field" id="pinRepeatField" hidden>
+              <span>Powtórz PIN</span>
+              <input class="pin-input" type="password" id="pinRepeat" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" />
+            </label>
+            <button class="btn btn-primary" type="submit" id="pinBtn">Odblokuj panel</button>
+          </form>
+          <div class="auth-alt">
+            <button class="btn btn-ghost" type="button" data-logout>Wyloguj konto</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- panel -->
+      <div id="view-panel" class="wrap" hidden>
+        <div class="statusbar">
+          <span class="badge" id="modeBadge" data-tryb="stop"><span class="dot"></span><span id="modeBadgeText">STOP</span></span>
+          <span class="conn" id="connStatus"><span class="dot"></span><span id="connText">Łączenie z Firebase…</span></span>
+          <span class="spacer"></span>
+          <a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">Odtwarzacz gościa</a>
+          <button class="btn btn-small btn-ghost" type="button" data-logout>Wyloguj</button>
+        </div>
+
+        <div class="banner" id="panelBanner" hidden>
+          <span id="panelBannerText"></span>
+          <span class="spacer"></span>
+          <button class="btn btn-small" type="button" id="bannerAction" hidden></button>
+          <button class="btn btn-small btn-ghost" type="button" id="bannerClose">Zamknij</button>
+        </div>
+
+        <div class="modegrid" role="group" aria-label="Tryb transmisji">
+          <button class="mode-btn" type="button" data-set-tryb="przerwa">
+            <span class="mode-name"><span class="dot"></span>Przerwa</span>
+            <span class="mode-sub">między transmisjami, w kółko</span>
+          </button>
+          <button class="mode-btn" type="button" data-set-tryb="petla">
+            <span class="mode-name"><span class="dot"></span>Pętla</span>
+            <span class="mode-sub" id="petlaSub">lista filmów w kółko</span>
+          </button>
+          <button class="mode-btn" type="button" data-set-tryb="kolejka">
+            <span class="mode-name"><span class="dot"></span>Nadaj kolejkę</span>
+            <span class="mode-sub" id="kolejkaSub">filmy jeden po drugim</span>
+          </button>
+          <button class="mode-btn" type="button" data-set-tryb="stop">
+            <span class="mode-name"><span class="dot"></span>Stop</span>
+            <span class="mode-sub">czarny ekran</span>
+          </button>
+        </div>
+
+        <section class="card" style="margin-bottom:18px">
+          <h2><span class="dot" style="background:var(--red)"></span>Po obecnym graniu <span class="count" id="wstawkaCount">nic nie czeka</span></h2>
+          <p class="card-sub">Wyślij nagranie, a odtwarzacz <b>nie przerwie bieżącego pliku</b> — zagra je zaraz po jego końcu, nawet gdy aktywna jest pętla. Nie czeka na koniec całej pętli, tylko na koniec pliku, który gra teraz. Potem sam wraca do poprzedniego trybu i gra dalej od następnego pliku pętli/kolejki.</p>
+          <ul class="list" id="listaWstawka"></ul>
+          <form class="add-single" id="wstawkaForm">
+            <input type="text" name="tytul" placeholder="Tytuł (opcjonalnie)" autocomplete="off" aria-label="Tytuł nagrania" />
+            <input type="url" name="url" placeholder="https://files.catbox.moe/nagranie.mp4" autocomplete="off" required aria-label="Link do nagrania" />
+            <button class="btn btn-primary" type="submit">Wyślij po obecnym graniu</button>
+          </form>
+          <div class="bulk">
+            <label class="field" style="margin:0">
+              <span>Albo kilka nagrań naraz — jeden link w linii, zagrają pod rząd po bieżącym pliku</span>
+              <textarea id="wstawkaBulk" placeholder="https://files.catbox.moe/a.mp4&#10;https://files.catbox.moe/b.mp4"></textarea>
+            </label>
+            <div class="row">
+              <button class="btn" type="button" id="wstawkaBulkBtn">Wyślij wszystkie po obecnym graniu</button>
+              <button class="btn btn-ghost" type="button" id="wstawkaCancel" hidden>Anuluj oczekujące</button>
+            </div>
+          </div>
+          <p class="hint">Gdy nic nie gra (stop albo pusty ekran), wysłane nagranie zagra od razu, a potem odtwarzacz wróci do poprzedniego ekranu.</p>
+        </section>
+
+        <div class="layout">
+          <div class="col-main">
+            <!-- przerwa -->
+            <section class="card">
+              <h2><span class="dot" style="background:var(--amber)"></span>Między transmisjami</h2>
+              <p class="card-sub">Jeden film grany w kółko, gdy nie nadajesz. Po skończeniu kolejki odtwarzacz sam wraca do tego ekranu.</p>
+              <label class="field">
+                <span>Bezpośredni link do filmu (np. files.catbox.moe/plik.mp4)</span>
+                <input type="url" id="przerwaUrl" placeholder="https://files.catbox.moe/plik.mp4" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Napis na ekranie przerwy</span>
+                <input type="text" id="przerwaNapis" placeholder="np. Zaraz zaczynamy" maxlength="80" autocomplete="off" />
+              </label>
+              <div class="row">
+                <button class="btn btn-primary" type="button" id="przerwaSave">Zapisz przerwę</button>
+                <button class="btn" type="button" id="przerwaClear">Wyczyść link</button>
+              </div>
+              <p class="hint">Bez linku ekran przerwy pokazuje sam napis. Zapis nie przełącza trybu — od tego są przyciski na górze.</p>
+            </section>
+
+            <!-- pętla -->
+            <section class="card">
+              <h2><span class="dot" style="background:var(--teal)"></span>Pętla <span class="count" id="petlaCount">0 filmów</span></h2>
+              <p class="card-sub">Filmy grają jeden po drugim i po ostatnim lista zaczyna się od nowa.</p>
+              <ul class="list" id="listaPetla"></ul>
+              <p class="empty-note" id="petlaEmpty">Pętla jest pusta — dodaj pierwszy link poniżej.</p>
+              <form class="add-single" data-add-single="petla">
+                <input type="text" name="tytul" placeholder="Tytuł (opcjonalnie)" autocomplete="off" aria-label="Tytuł filmu" />
+                <input type="url" name="url" placeholder="https://files.catbox.moe/film.mp4" autocomplete="off" required aria-label="Link do filmu" />
+                <button class="btn" type="submit">Dodaj</button>
+              </form>
+              <div class="bulk">
+                <label class="field" style="margin:0">
+                  <span>Dodaj kilka naraz — jeden link w linii</span>
+                  <textarea data-bulk="petla" placeholder="https://files.catbox.moe/a.mp4&#10;https://files.catbox.moe/b.mp4&#10;https://files.catbox.moe/c.mp4"></textarea>
+                </label>
+                <div class="row">
+                  <button class="btn" type="button" data-add-bulk="petla">Dodaj wszystkie do pętli</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- kolejka -->
+            <section class="card">
+              <h2><span class="dot" style="background:var(--red)"></span>Kolejka nadawania <span class="count" id="kolejkaCount">0 filmów</span></h2>
+              <p class="card-sub">Ułóż listę, a potem kliknij „Nadaj kolejkę” na górze — filmy polecą pod rząd, a na końcu odtwarzacz wróci do przerwy.</p>
+              <ul class="list" id="listaKolejka"></ul>
+              <p class="empty-note" id="kolejkaEmpty">Kolejka jest pusta — dodaj filmy poniżej.</p>
+              <form class="add-single" data-add-single="kolejka">
+                <input type="text" name="tytul" placeholder="Tytuł (opcjonalnie)" autocomplete="off" aria-label="Tytuł filmu" />
+                <input type="url" name="url" placeholder="https://files.catbox.moe/film.mp4" autocomplete="off" required aria-label="Link do filmu" />
+                <button class="btn" type="submit">Dodaj</button>
+              </form>
+              <div class="bulk">
+                <label class="field" style="margin:0">
+                  <span>Dodaj kilka naraz — jeden link w linii</span>
+                  <textarea data-bulk="kolejka" placeholder="https://files.catbox.moe/a.mp4&#10;https://files.catbox.moe/b.mp4&#10;https://files.catbox.moe/c.mp4"></textarea>
+                </label>
+                <div class="row">
+                  <button class="btn" type="button" data-add-bulk="kolejka">Dodaj wszystkie do kolejki</button>
+                  <button class="btn btn-ghost" type="button" id="kolejkaClear">Wyczyść kolejkę</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- bezpieczeństwo -->
+            <section class="card">
+              <h2>Zmień PIN</h2>
+              <p class="card-sub">PIN jest zapisany w bazie tylko jako hash — nikt, łącznie z Tobą, nie odczyta go z powrotem.</p>
+              <form id="pinChangeForm">
+                <div class="row">
+                  <label class="field"><span>Obecny PIN</span>
+                    <input type="password" id="pinCurrent" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required /></label>
+                  <label class="field"><span>Nowy PIN (4–8 cyfr)</span>
+                    <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required /></label>
+                  <label class="field"><span>Powtórz nowy PIN</span>
+                    <input type="password" id="pinNewRepeat" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required /></label>
+                </div>
+                <button class="btn" type="submit">Zapisz nowy PIN</button>
+              </form>
+            </section>
+
+            <!-- pomoc -->
+            <section class="card help">
+              <h2>Konfiguracja Firebase</h2>
+              <p class="card-sub">Projekt <span class="mono">transmition</span> jest wpisany w stronę na stałe — nie ma ekranu wpisywania configu, więc nikt nie podepnie swojej bazy. W repozytorium MCTV są dwa pliki: główny <span class="mono">index.html</span> to odtwarzacz gościa pod <span class="mono">dorsz215.github.io/MCTV/</span> — bez logowania i bez opcji pobierania — a ten plik, <span class="mono">panel/index.html</span>, to panel z logowaniem pod <span class="mono">dorsz215.github.io/MCTV/panel</span>.</p>
+              <ol>
+                <li><b>Authentication → Sign-in method</b> → włącz obie metody: <b>Google</b> oraz <b>E-mail/hasło</b>.</li>
+                <li><b>Authentication → Users</b> → użytkownik <code>dorianidsup@gmail.com</code> z hasłem ustawionym w konsoli (do logowania hasłem; przez Google logujesz się tym samym kontem).</li>
+                <li><b>Firestore Database → Rules</b> → reguły poniżej → <b>Publish</b>. Tylko Twoje konto może zmieniać listy, a hash PIN-u jest w prywatnej kolekcji.</li>
+                <li><b>Authentication → Settings → Authorized domains</b> → dodaj <code>dorsz215.github.io</code>.</li>
+              </ol>
+              <pre class="rules-pre"></pre>
+              <div class="row">
+                <button class="btn btn-small" type="button" data-copy-rules>Kopiuj reguły Firestore</button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="col-side">
+            <section class="card">
+              <h2>Podgląd na żywo</h2>
+              <p class="card-sub">Dokładnie to, co widzi odtwarzacz.</p>
+              <div class="screen">
+                <video id="previewVideo" playsinline muted controlslist="nodownload noremoteplayback" disablepictureinpicture></video>
+                <div class="msg" id="previewMsg" hidden></div>
+                <div class="napis" id="previewNapis" hidden></div>
+                <div class="tytul" id="previewTytul" hidden></div>
+              </div>
+              <p class="now-playing" id="nowPlaying">Tryb: <b>stop</b></p>
+              <div class="side-actions">
+                <button class="btn btn-small" type="button" id="previewSound">Włącz dźwięk podglądu</button>
+                <button class="btn btn-small" type="button" id="titlesToggle">Tytuły filmów: włączone</button>
+                <a class="btn btn-small" href="../index.html" target="_blank" rel="noopener">Otwórz odtwarzacz gościa</a>
+              </div>
+              <p class="hint">Do OBS: dodaj źródło <b>Przeglądarka</b> i wklej adres <span class="mono">dorsz215.github.io/MCTV/</span>. To czysty odtwarzacz gościa z głównego <span class="mono">index.html</span> — bez logowania i bez pobierania — i sam przełącza się za panelem.</p>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+      "use strict";
+
+      /* Config projektu "transmition" — wpisany na stałe, bez ekranu konfiguracji. */
+      var firebaseConfig = {
+        apiKey: "AIzaSyDJ6cKpjHFna2fenOP-bwC35QMDctKPqKo",
+        authDomain: "transmition.firebaseapp.com",
+        projectId: "transmition",
+        storageBucket: "transmition.firebasestorage.app",
+        messagingSenderId: "139669790559",
+        appId: "1:139669790559:web:130a6e93746c1c5322e0ea",
+        measurementId: "G-4F1TKD35GQ"
+      };
+      var OWNER_EMAIL = "dorianidsup@gmail.com";
+
+      var RULES_TEXT = [
+        "rules_version = '2';",
+        "",
+        "service cloud.firestore {",
+        "  match /databases/{database}/documents {",
+        "",
+        "    // Tylko konto Dorka może cokolwiek zmieniać.",
+        "    function isOwner() {",
+        "      return request.auth != null",
+        "        && request.auth.token.email == 'dorianidsup@gmail.com';",
+        "    }",
+        "",
+        "    // Listy odtwarzacza: między transmisjami, pętla, kolejka nadawania.",
+        "    // Odczyt publiczny, żeby odtwarzacz gościa (główny index.html, /MCTV/) grał bez logowania.",
+        "    // Zapis tylko właściciel.",
+        "    match /transmisja/{docId} {",
+        "      allow read: if true;",
+        "      allow write: if isOwner();",
+        "    }",
+        "",
+        "    // Prywatne rzeczy, np. hash PIN-u. Nikt poza właścicielem",
+        "    // nie może tego nawet przeczytać.",
+        "    match /prywatne/{docId} {",
+        "      allow read, write: if isOwner();",
+        "    }",
+        "",
+        "    // Wszystko inne: zamknięte.",
+        "    match /{document=**} {",
+        "      allow read, write: if false;",
+        "    }",
+        "  }",
+        "}"
+      ].join("\n");
+
+      /* ---------------- pomocnicze ---------------- */
+      function $(sel) { return document.querySelector(sel); }
+      function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+      var toastTimer = null;
+      function toast(msg) {
+        var el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3200);
+      }
+
+      function normalizeUrl(raw) {
+        var s = String(raw || "").trim();
+        if (!s) return null;
+        if (!/^https?:\/\//i.test(s)) {
+          if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) s = "https://" + s;
+          else return null;
+        }
+        try {
+          var u = new URL(s);
+          if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+          return u.href;
+        } catch (e) { return null; }
+      }
+      function looksLikeVideo(url) {
+        return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
+      }
+      function titleFromUrl(url) {
+        try {
+          var parts = new URL(url).pathname.split("/").filter(Boolean);
+          var last = parts.length ? decodeURIComponent(parts[parts.length - 1]) : "";
+          last = last.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim();
+          return last || "Film";
+        } catch (e) { return "Film"; }
+      }
+      function pluralFilmy(n) {
+        if (n === 1) return "1 film";
+        var d = n % 10, h = n % 100;
+        if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return n + " filmy";
+        return n + " filmów";
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function fbErrorMessage(err) {
+        var code = (err && err.code) || "";
+        if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found")
+          return "Zły e-mail lub hasło. Konto z hasłem zakładasz w Firebase Console → Authentication → Users.";
+        if (code === "auth/unauthorized-domain")
+          return "Ta domena nie jest dodana w Firebase → Authentication → Settings → Authorized domains. Dodaj dorsz215.github.io i spróbuj ponownie.";
+        if (code === "auth/operation-not-allowed")
+          return "Ta metoda logowania jest wyłączona. W Firebase → Authentication → Sign-in method włącz Google oraz E-mail/hasło.";
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request")
+          return "Okno logowania Google zostało zamknięte. Spróbuj jeszcze raz.";
+        if (code === "auth/popup-blocked")
+          return "Przeglądarka zablokowała okno logowania Google. Zezwól na wyskakujące okna dla tej strony albo zaloguj się e-mailem i hasłem.";
+        if (code === "auth/account-exists-with-different-credential")
+          return "To konto istnieje już z inną metodą logowania. Zaloguj się e-mailem i hasłem.";
+        if (code === "auth/too-many-requests")
+          return "Za dużo prób logowania. Odczekaj chwilę i spróbuj ponownie.";
+        if (code === "auth/network-request-failed")
+          return "Brak połączenia z Firebase. Sprawdź internet i spróbuj ponownie.";
+        if (code === "permission-denied")
+          return "Baza odrzuciła dostęp. Sprawdź, czy w Firestore → Rules wkleiłeś reguły z sekcji pomocy i kliknąłeś Publish.";
+        if (code === "unavailable")
+          return "Firestore jest chwilowo niedostępny. Sprawdź połączenie i odśwież stronę.";
+        return "Coś poszło nie tak" + (code ? " (" + code + ")" : "") + ". Spróbuj ponownie.";
+      }
+
+      /* ---------------- stan ---------------- */
+      var DEFAULT_DOC = {
+        tryb: "stop",
+        przerwa: { url: "", tytul: "", napis: "" },
+        petla: [],
+        kolejka: [],
+        runId: "",
+        pokazujTytuly: true,
+        wstawka: { id: "", items: [], anulowanaId: "", ts: 0 }
+      };
+      var state = {
+        doc: JSON.parse(JSON.stringify(DEFAULT_DOC)),
+        docExists: false,
+        docLoaded: false,
+        user: null,
+        unlocked: false,
+        pinMode: "verify", /* verify | set */
+        pinAttempts: 0,
+        przerwaDirty: false
+      };
+      var TRYB_LABEL = {
+        stop: "STOP",
+        przerwa: "PRZERWA",
+        petla: "PĘTLA",
+        kolejka: "NA ŻYWO — kolejka"
+      };
+
+      function normalizeDoc(data) {
+        var d = JSON.parse(JSON.stringify(DEFAULT_DOC));
+        if (!data) return d;
+        if (["stop", "przerwa", "petla", "kolejka"].indexOf(data.tryb) >= 0) d.tryb = data.tryb;
+        if (data.przerwa && typeof data.przerwa === "object") {
+          d.przerwa.url = String(data.przerwa.url || "");
+          d.przerwa.tytul = String(data.przerwa.tytul || "");
+          d.przerwa.napis = String(data.przerwa.napis || "");
+        }
+        ["petla", "kolejka"].forEach(function (key) {
+          if (Array.isArray(data[key])) {
+            d[key] = data[key]
+              .filter(function (it) { return it && typeof it.url === "string" && it.url; })
+              .map(function (it) { return { url: it.url, tytul: String(it.tytul || "") }; });
+          }
+        });
+        d.runId = String(data.runId || "");
+        d.pokazujTytuly = data.pokazujTytuly !== false;
+        if (data.wstawka && typeof data.wstawka === "object") {
+          d.wstawka.id = String(data.wstawka.id || "");
+          d.wstawka.anulowanaId = String(data.wstawka.anulowanaId || "");
+          d.wstawka.ts = Number(data.wstawka.ts || 0);
+          if (Array.isArray(data.wstawka.items)) {
+            d.wstawka.items = data.wstawka.items
+              .filter(function (it) { return it && typeof it.url === "string" && it.url; })
+              .map(function (it) { return { url: it.url, tytul: String(it.tytul || "") }; });
+          }
+        }
+        return d;
+      }
+
+      /* ---------------- odtwarzacz (wspólna logika) ---------------- */
+      function Player(video, els, opts) {
+        this.video = video;
+        this.napisEl = els.napis;
+        this.tytulEl = els.tytul;
+        this.msgEl = els.msg;
+        this.startBtn = els.start || null;
+        this.onQueueEnd = (opts && opts.onQueueEnd) || null;
+        this.onNowPlaying = (opts && opts.onNowPlaying) || null;
+        this.onInsertStart = (opts && opts.onInsertStart) || null;
+        this.mode = null;
+        this.list = [];
+        this.index = 0;
+        this.runId = "";
+        this.fallback = false;
+        this.currentUrl = "";
+        this.errStreak = 0;
+        /* wstawka "po obecnym graniu" */
+        this.insertQueue = [];
+        this.insertId = "";
+        this.inInsert = false;
+        this.insertList = [];
+        this.insertIndex = 0;
+        this.resumeMode = null;
+        this.resumeIndex = 0;
+        this.lastConsumedInsertId = "";
+        this.doc = normalizeDoc(null);
+        var self = this;
+        video.addEventListener("ended", function () { self.handleEnded(); });
+        video.addEventListener("error", function () { self.handleError(); }, true);
+        video.addEventListener("playing", function () {
+          self.errStreak = 0;
+          if (self.startBtn) self.startBtn.hidden = true;
+        });
+      }
+      Player.prototype.tryPlay = function () {
+        var self = this;
+        var p = this.video.play();
+        if (p && p.catch) p.catch(function () {
+          /* przeglądarka zablokowała autoplay z dźwiękiem — pokaż przycisk startu */
+          if (self.startBtn && self.currentUrl) self.startBtn.hidden = false;
+        });
+      };
+      Player.prototype.stopVideo = function () {
+        this.currentUrl = "";
+        this.video.pause();
+        this.video.removeAttribute("src");
+        this.video.load();
+        if (this.startBtn) this.startBtn.hidden = true;
+      };
+      Player.prototype.setMsg = function (text) {
+        if (!text) { this.msgEl.hidden = true; this.msgEl.textContent = ""; return; }
+        this.msgEl.textContent = text;
+        this.msgEl.hidden = false;
+      };
+      Player.prototype.updateOverlays = function () {
+        var d = this.doc;
+        var inPrzerwa = (this.mode === "przerwa" || this.fallback) && !this.inInsert;
+        var napis = inPrzerwa && this.currentUrl ? (d.przerwa.napis || "") : "";
+        this.napisEl.textContent = napis;
+        this.napisEl.hidden = !napis;
+        var item = this.inInsert ? this.insertList[this.insertIndex]
+          : (this.mode === "petla" || this.mode === "kolejka") && !this.fallback
+            ? this.list[this.index] : null;
+        var tytul = item && d.pokazujTytuly ? (item.tytul || "") : "";
+        this.tytulEl.textContent = tytul;
+        this.tytulEl.hidden = !tytul;
+        if (this.onNowPlaying) this.onNowPlaying(this);
+      };
+      Player.prototype.playPrzerwa = function () {
+        var p = this.doc.przerwa;
+        if (p.url) {
+          this.setMsg("");
+          if (this.currentUrl !== p.url) {
+            this.currentUrl = p.url;
+            this.video.loop = !this.insertQueue.length;
+            this.video.src = p.url;
+          }
+          this.tryPlay();
+        } else {
+          this.stopVideo();
+          this.setMsg(p.napis || "Zaraz zaczynamy");
+        }
+        this.updateOverlays();
+      };
+      Player.prototype.playIndex = function (i) {
+        var item = this.list[i];
+        if (!item) return;
+        this.index = i;
+        this.setMsg("");
+        this.currentUrl = item.url;
+        this.video.loop = false;
+        this.video.src = item.url;
+        this.tryPlay();
+        this.updateOverlays();
+      };
+      Player.prototype.start = function (tryb) {
+        if (this.insertId) this.lastConsumedInsertId = this.insertId;
+        this.insertQueue = [];
+        this.insertId = "";
+        this.inInsert = false;
+        this.insertList = [];
+        this.mode = tryb;
+        this.runId = this.doc.runId;
+        this.fallback = false;
+        this.errStreak = 0;
+        if (tryb === "stop") {
+          this.stopVideo();
+          this.setMsg("Transmisja wyłączona");
+          this.updateOverlays();
+        } else if (tryb === "przerwa") {
+          this.playPrzerwa();
+        } else {
+          this.list = this.doc[tryb].slice();
+          this.index = 0;
+          if (!this.list.length) {
+            this.stopVideo();
+            this.setMsg(tryb === "petla" ? "Pętla jest pusta" : "Kolejka jest pusta");
+            this.updateOverlays();
+          } else {
+            this.playIndex(0);
+          }
+        }
+      };
+      Player.prototype.apply = function (doc) {
+        this.applyDoc(doc);
+        this.syncInsert(doc);
+      };
+      Player.prototype.applyDoc = function (doc) {
+        this.doc = doc;
+        var tryb = doc.tryb;
+        var restart = tryb !== this.mode
+          || (tryb === "kolejka" && doc.runId !== this.runId)
+          || (tryb === "przerwa" && !this.inInsert && doc.przerwa.url !== this.currentUrl)
+          || ((tryb === "petla" || tryb === "kolejka") && !this.fallback && !this.currentUrl && doc[tryb].length > 0);
+        if (restart) { this.start(tryb); return; }
+        if (tryb === "petla" || tryb === "kolejka") this.list = doc[tryb].slice();
+        if (this.fallback && doc.przerwa.url !== this.currentUrl) { this.playPrzerwa(); return; }
+        if (tryb === "przerwa") { this.playPrzerwa(); return; }
+        this.updateOverlays();
+      };
+      /* --- wstawka "po obecnym graniu" ---
+         Bieżący plik dogrywa do końca; dopiero wtedy gra wstawka
+         (nawet w trybie pętli — bez czekania na koniec całej listy),
+         a po niej odtwarzacz wraca do poprzedniego trybu, w pętli
+         i kolejce od następnego pliku po tym, który się skończył. */
+      Player.prototype.syncInsert = function (doc) {
+        var w = doc.wstawka || { id: "", items: [], anulowanaId: "", ts: 0 };
+        if (w.anulowanaId && w.anulowanaId === this.insertId && !this.inInsert) {
+          this.insertQueue = [];
+          this.insertId = "";
+          if ((this.mode === "przerwa" || this.fallback) && this.currentUrl) this.video.loop = true;
+        }
+        if (!w.id || !w.items.length) return;
+        if (w.id === this.lastConsumedInsertId) return;
+        if (this.inInsert && w.id === this.insertId) {
+          var extra = w.items.slice(this.insertList.length);
+          if (extra.length) this.insertList = this.insertList.concat(extra);
+          return;
+        }
+        if (w.id === this.insertId) { this.insertQueue = w.items.slice(); return; }
+        /* świeżo dołączony gość nie odtwarza starej, dawno zagranej wstawki */
+        if (w.ts && Date.now() - w.ts > 30 * 60 * 1000) {
+          this.lastConsumedInsertId = w.id;
+          return;
+        }
+        this.insertId = w.id;
+        this.insertQueue = w.items.slice();
+        if ((this.mode === "przerwa" || this.fallback) && this.currentUrl) {
+          this.video.loop = false;
+        }
+        if (!this.currentUrl && !this.inInsert) this.beginInsert();
+      };
+      Player.prototype.beginInsert = function () {
+        if (!this.insertQueue.length) return false;
+        this.inInsert = true;
+        this.insertList = this.insertQueue;
+        this.insertQueue = [];
+        this.insertIndex = 0;
+        this.resumeMode = this.fallback ? "fallback" : this.mode;
+        this.resumeIndex = (this.mode === "petla" || this.mode === "kolejka") && !this.fallback
+          ? this.index + 1 : 0;
+        if (this.onInsertStart) this.onInsertStart(this.insertId);
+        this.playInsertIndex(0);
+        return true;
+      };
+      Player.prototype.playInsertIndex = function (i) {
+        var item = this.insertList[i];
+        if (!item) return;
+        this.insertIndex = i;
+        this.setMsg("");
+        this.currentUrl = item.url;
+        this.video.loop = false;
+        this.video.src = item.url;
+        this.tryPlay();
+        this.updateOverlays();
+      };
+      Player.prototype.finishInsert = function () {
+        this.inInsert = false;
+        this.lastConsumedInsertId = this.insertId;
+        this.insertId = "";
+        this.insertList = [];
+        if (this.insertQueue.length) { this.beginInsert(); return; }
+        if (this.resumeMode === "petla") {
+          this.list = this.doc.petla.slice();
+          if (this.list.length) this.playIndex(this.resumeIndex % this.list.length);
+          else { this.stopVideo(); this.setMsg("Pętla jest pusta"); this.updateOverlays(); }
+        } else if (this.resumeMode === "kolejka") {
+          this.list = this.doc.kolejka.slice();
+          if (this.resumeIndex < this.list.length) {
+            this.playIndex(this.resumeIndex);
+          } else {
+            this.fallback = true;
+            this.playPrzerwa();
+            if (this.onQueueEnd) this.onQueueEnd();
+          }
+        } else if (this.resumeMode === "fallback") {
+          this.fallback = true;
+          this.playPrzerwa();
+        } else if (this.resumeMode === "przerwa") {
+          this.playPrzerwa();
+        } else {
+          this.stopVideo();
+          this.setMsg("Transmisja wyłączona");
+          this.updateOverlays();
+        }
+      };
+      Player.prototype.advance = function () {
+        if (this.inInsert) {
+          if (this.insertIndex + 1 < this.insertList.length) {
+            this.playInsertIndex(this.insertIndex + 1);
+          } else {
+            this.finishInsert();
+          }
+          return;
+        }
+        if (this.insertQueue.length) { this.beginInsert(); return; }
+        if (this.mode === "petla") {
+          if (this.list.length) this.playIndex((this.index + 1) % this.list.length);
+        } else if (this.mode === "kolejka" && !this.fallback) {
+          if (this.index + 1 < this.list.length) {
+            this.playIndex(this.index + 1);
+          } else {
+            this.fallback = true;
+            this.playPrzerwa();
+            if (this.onQueueEnd) this.onQueueEnd();
+          }
+        }
+      };
+      Player.prototype.handleEnded = function () { this.advance(); };
+      Player.prototype.handleError = function () {
+        if (!this.currentUrl) return;
+        this.errStreak++;
+        if (this.inInsert) {
+          if (this.errStreak >= Math.max(this.insertList.length, 1)) this.finishInsert();
+          else this.advance();
+        } else if (this.mode === "petla" || (this.mode === "kolejka" && !this.fallback)) {
+          if (this.errStreak >= Math.max(this.list.length, 1)) {
+            this.stopVideo();
+            this.setMsg("Nie udało się odtworzyć filmów — sprawdź linki w panelu.");
+            this.updateOverlays();
+          } else {
+            this.advance();
+          }
+        } else {
+          this.stopVideo();
+          this.setMsg(this.doc.przerwa.napis || "Nie udało się wczytać filmu przerwy.");
+          this.updateOverlays();
+        }
+      };
+
+      /* ---------------- PIN (hash + sól, nigdy jawnie) ---------------- */
+      function randomSalt() {
+        var arr = new Uint8Array(16);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+        else for (var i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        return Array.prototype.map.call(arr, function (b) {
+          return ("0" + b.toString(16)).slice(-2);
+        }).join("");
+      }
+      function hashPin(salt, pin) {
+        var text = salt + ":" + pin;
+        if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+          return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+            return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+              return ("0" + b.toString(16)).slice(-2);
+            }).join("");
+          });
+        }
+        /* awaryjnie, gdyby WebCrypto był niedostępny */
+        var h1 = 0x811c9dc5, h2 = 0x01000193, out = "";
+        for (var round = 0; round < 64; round++) {
+          for (var i = 0; i < text.length; i++) {
+            h1 = Math.imul(h1 ^ text.charCodeAt(i), 0x01000193) >>> 0;
+            h2 = Math.imul(h2 + text.charCodeAt(i) + round, 0x85ebca6b) >>> 0;
+          }
+          out += ("0000000" + h1.toString(16)).slice(-8) + ("0000000" + h2.toString(16)).slice(-8);
+        }
+        return Promise.resolve(out);
+      }
+      function validPin(pin) { return /^[0-9]{4,8}$/.test(pin); }
+
+      /* ---------------- Firebase ---------------- */
+      var auth = null, db = null, stanRef = null, pinRef = null;
+      var firebaseReady = typeof firebase !== "undefined" && firebase.initializeApp;
+      if (firebaseReady) {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        stanRef = db.collection("transmisja").doc("stan");
+        pinRef = db.collection("prywatne").doc("pin");
+      }
+
+      function saveDoc(partial) {
+        if (!stanRef) return Promise.reject(new Error("no-firebase"));
+        var data = {};
+        Object.keys(partial).forEach(function (k) { data[k] = partial[k]; });
+        data.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+        return stanRef.set(data, { merge: true }).catch(function (err) {
+          showBanner(fbErrorMessage(err));
+          throw err;
+        });
+      }
+
+      /* ---------------- widoki panelu (osobny plik panel/index.html, bez hasha) ---------------- */
+      var previewPlayer = null;
+
+      /* ---------------- banner i status ---------------- */
+      var bannerActionFn = null;
+      function showBanner(text, actionLabel, actionFn) {
+        $("#panelBannerText").textContent = text;
+        var btn = $("#bannerAction");
+        if (actionLabel && actionFn) {
+          btn.textContent = actionLabel;
+          btn.hidden = false;
+          bannerActionFn = actionFn;
+        } else {
+          btn.hidden = true;
+          bannerActionFn = null;
+        }
+        $("#panelBanner").hidden = false;
+      }
+      function hideBanner() { $("#panelBanner").hidden = true; bannerActionFn = null; }
+      $("#bannerClose").addEventListener("click", hideBanner);
+      $("#bannerAction").addEventListener("click", function () {
+        if (bannerActionFn) bannerActionFn();
+        hideBanner();
+      });
+
+      function setConn(kind, text) {
+        var el = $("#connStatus");
+        el.className = "conn" + (kind ? " " + kind : "");
+        $("#connText").textContent = text;
+      }
+
+      /* ---------------- render panelu ---------------- */
+      function renderList(key, listEl, emptyEl) {
+        var items = state.doc[key];
+        emptyEl.hidden = items.length > 0;
+        listEl.innerHTML = items.map(function (item, i) {
+          var title = item.tytul || titleFromUrl(item.url);
+          return '<li class="item">'
+            + '<span class="idx">' + (i + 1) + '.</span>'
+            + '<span class="meta">'
+            + '<span class="title">' + esc(title) + '</span>'
+            + '<span class="url">' + esc(item.url) + '</span>'
+            + '</span>'
+            + '<button class="icon-btn" type="button" data-move="-1" data-list="' + key + '" data-i="' + i + '" ' + (i === 0 ? "disabled" : "") + ' aria-label="Przesuń w górę">↑</button>'
+            + '<button class="icon-btn" type="button" data-move="1" data-list="' + key + '" data-i="' + i + '" ' + (i === items.length - 1 ? "disabled" : "") + ' aria-label="Przesuń w dół">↓</button>'
+            + '<button class="icon-btn danger" type="button" data-del="' + key + '" data-i="' + i + '" aria-label="Usuń z listy">✕</button>'
+            + '</li>';
+        }).join("");
+      }
+
+      function renderPanel() {
+        var d = state.doc;
+        var badge = $("#modeBadge");
+        badge.dataset.tryb = d.tryb;
+        $("#modeBadgeText").textContent = TRYB_LABEL[d.tryb];
+        $$("[data-set-tryb]").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.setTryb === d.tryb);
+        });
+        $("#petlaSub").textContent = d.petla.length
+          ? pluralFilmy(d.petla.length) + " w kółko" : "lista jest pusta";
+        $("#kolejkaSub").textContent = d.kolejka.length
+          ? pluralFilmy(d.kolejka.length) + " pod rząd" : "kolejka jest pusta";
+        $("[data-set-tryb='petla']").disabled = d.petla.length === 0 && d.tryb !== "petla";
+        $("[data-set-tryb='kolejka']").disabled = d.kolejka.length === 0;
+        $("#petlaCount").textContent = pluralFilmy(d.petla.length);
+        $("#kolejkaCount").textContent = pluralFilmy(d.kolejka.length);
+        renderList("petla", $("#listaPetla"), $("#petlaEmpty"));
+        renderList("kolejka", $("#listaKolejka"), $("#kolejkaEmpty"));
+        if (!state.przerwaDirty) {
+          $("#przerwaUrl").value = d.przerwa.url;
+          $("#przerwaNapis").value = d.przerwa.napis;
+        }
+        $("#titlesToggle").textContent = "Tytuły filmów: " + (d.pokazujTytuly ? "włączone" : "wyłączone");
+        var wstawkaItems = d.wstawka.items;
+        $("#wstawkaCount").textContent = wstawkaItems.length
+          ? "czeka: " + pluralFilmy(wstawkaItems.length) : "nic nie czeka";
+        $("#wstawkaCancel").hidden = !wstawkaItems.length;
+        $("#listaWstawka").innerHTML = wstawkaItems.map(function (item, i) {
+          return '<li class="item">'
+            + '<span class="idx">' + (i + 1) + '.</span>'
+            + '<span class="meta">'
+            + '<span class="title">' + esc(item.tytul || titleFromUrl(item.url)) + '</span>'
+            + '<span class="url">' + esc(item.url) + '</span>'
+            + '</span>'
+            + '<span class="count">po obecnym graniu</span>'
+            + '</li>';
+        }).join("");
+        updateNowPlaying();
+      }
+
+      function updateNowPlaying() {
+        if (!previewPlayer) return;
+        var d = state.doc;
+        var text = "Tryb: <b>" + esc(TRYB_LABEL[d.tryb].toLowerCase()) + "</b>";
+        if (previewPlayer.inInsert) {
+          var ins = previewPlayer.insertList[previewPlayer.insertIndex];
+          text += " · gra wstawka po obecnym: <b>" + esc(ins ? (ins.tytul || titleFromUrl(ins.url)) : "") + "</b>"
+            + " (" + (previewPlayer.insertIndex + 1) + "/" + previewPlayer.insertList.length + ")"
+            + ", potem wraca do poprzedniego trybu";
+          $("#nowPlaying").innerHTML = text;
+          return;
+        }
+        if (previewPlayer.insertQueue.length) {
+          text += " · po tym pliku zagra wstawka (" + pluralFilmy(previewPlayer.insertQueue.length) + ")";
+        }
+        var item = (previewPlayer.mode === "petla" || previewPlayer.mode === "kolejka") && !previewPlayer.fallback
+          ? previewPlayer.list[previewPlayer.index] : null;
+        if (item) {
+          text += " · gra: <b>" + esc(item.tytul || titleFromUrl(item.url)) + "</b>"
+            + " (" + (previewPlayer.index + 1) + "/" + previewPlayer.list.length + ")";
+        } else if (previewPlayer.fallback) {
+          text += " · kolejka skończona, gra przerwa";
+        }
+        $("#nowPlaying").innerHTML = text;
+      }
+
+      /* ---------------- akcje panelu ---------------- */
+      function setTryb(tryb) {
+        if (tryb === "petla" && !state.doc.petla.length) { toast("Pętla jest pusta — dodaj najpierw film."); return; }
+        if (tryb === "kolejka" && !state.doc.kolejka.length) { toast("Kolejka jest pusta — dodaj najpierw filmy."); return; }
+        var partial = { tryb: tryb };
+        if (tryb === "kolejka") {
+          partial.runId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        }
+        saveDoc(partial).then(function () {
+          toast(tryb === "kolejka" ? "Nadaję kolejkę: " + pluralFilmy(state.doc.kolejka.length) + " pod rząd."
+            : tryb === "przerwa" ? "Włączona przerwa między transmisjami."
+            : tryb === "petla" ? "Pętla włączona."
+            : "Transmisja zatrzymana.");
+        }).catch(function () {});
+      }
+      $$("[data-set-tryb]").forEach(function (btn) {
+        btn.addEventListener("click", function () { setTryb(btn.dataset.setTryb); });
+      });
+
+      function addItems(key, newItems, sourceLabel) {
+        if (!newItems.length) { toast("Nie znalazłem żadnego poprawnego linku."); return 0; }
+        var list = state.doc[key].concat(newItems);
+        var partial = {};
+        partial[key] = list;
+        saveDoc(partial).then(function () {
+          var nonVideo = newItems.filter(function (it) { return !looksLikeVideo(it.url); }).length;
+          toast("Dodano " + pluralFilmy(newItems.length) + " do " + (key === "petla" ? "pętli" : "kolejki") + "."
+            + (nonVideo ? " Uwaga: " + nonVideo + " link(ów) nie wygląda na bezpośredni plik wideo." : ""));
+        }).catch(function () {});
+        return newItems.length;
+      }
+
+      $$("[data-add-single]").forEach(function (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var key = form.dataset.addSingle;
+          var url = normalizeUrl(form.url.value);
+          if (!url) { toast("Ten link nie wygląda poprawnie — wklej pełny adres, np. https://files.catbox.moe/film.mp4"); return; }
+          var tytul = form.tytul.value.trim() || titleFromUrl(url);
+          if (addItems(key, [{ url: url, tytul: tytul }])) {
+            form.url.value = "";
+            form.tytul.value = "";
+          }
+        });
+      });
+
+      $$("[data-add-bulk]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.dataset.addBulk;
+          var area = document.querySelector('[data-bulk="' + key + '"]');
+          var lines = area.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+          var items = [], bad = 0;
+          lines.forEach(function (line) {
+            var url = normalizeUrl(line);
+            if (url) items.push({ url: url, tytul: titleFromUrl(url) });
+            else bad++;
+          });
+          if (!lines.length) { toast("Wklej najpierw linki — jeden w linii."); return; }
+          if (addItems(key, items) && !bad) area.value = "";
+          if (bad) toast(bad + " linii pominięto — nie wyglądają na linki.");
+        });
+      });
+
+      document.addEventListener("click", function (e) {
+        var moveBtn = e.target.closest("[data-move]");
+        var delBtn = e.target.closest("[data-del]");
+        if (moveBtn && !moveBtn.disabled) {
+          var key = moveBtn.dataset.list;
+          var i = parseInt(moveBtn.dataset.i, 10);
+          var j = i + parseInt(moveBtn.dataset.move, 10);
+          var list = state.doc[key].slice();
+          if (j < 0 || j >= list.length) return;
+          var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+          var partial = {}; partial[key] = list;
+          saveDoc(partial).catch(function () {});
+        }
+        if (delBtn) {
+          var key2 = delBtn.dataset.del;
+          var idx = parseInt(delBtn.dataset.i, 10);
+          var list2 = state.doc[key2].slice();
+          var removed = list2.splice(idx, 1)[0];
+          var partial2 = {}; partial2[key2] = list2;
+          saveDoc(partial2).then(function () {
+            toast("Usunięto „" + (removed.tytul || titleFromUrl(removed.url)) + "” z " + (key2 === "petla" ? "pętli" : "kolejki") + ".");
+          }).catch(function () {});
+        }
+      });
+
+      ["przerwaUrl", "przerwaNapis"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", function () { state.przerwaDirty = true; });
+      });
+      $("#przerwaSave").addEventListener("click", function () {
+        var raw = $("#przerwaUrl").value.trim();
+        var url = raw ? normalizeUrl(raw) : "";
+        if (raw && !url) { toast("Link przerwy nie wygląda poprawnie."); return; }
+        var partial = { przerwa: { url: url || "", tytul: "", napis: $("#przerwaNapis").value.trim() } };
+        saveDoc(partial).then(function () {
+          state.przerwaDirty = false;
+          toast("Przerwa zapisana." + (url && !looksLikeVideo(url) ? " Uwaga: link nie wygląda na bezpośredni plik wideo." : ""));
+        }).catch(function () {});
+      });
+      $("#przerwaClear").addEventListener("click", function () {
+        $("#przerwaUrl").value = "";
+        state.przerwaDirty = true;
+        $("#przerwaSave").click();
+      });
+
+      var clearArmed = false, clearTimer = null;
+      $("#kolejkaClear").addEventListener("click", function () {
+        var btn = $("#kolejkaClear");
+        if (!state.doc.kolejka.length) { toast("Kolejka już jest pusta."); return; }
+        if (!clearArmed) {
+          clearArmed = true;
+          btn.textContent = "Na pewno? Kliknij jeszcze raz";
+          clearTimer = setTimeout(function () {
+            clearArmed = false;
+            btn.textContent = "Wyczyść kolejkę";
+          }, 3500);
+          return;
+        }
+        clearTimeout(clearTimer);
+        clearArmed = false;
+        btn.textContent = "Wyczyść kolejkę";
+        saveDoc({ kolejka: [] }).then(function () { toast("Kolejka wyczyszczona."); }).catch(function () {});
+      });
+
+      function sendInsert(items) {
+        if (!items.length) { toast("Nie znalazłem żadnego poprawnego linku."); return false; }
+        var w = state.doc.wstawka;
+        var hasPending = !!(w.id && w.items.length);
+        var id = hasPending ? w.id
+          : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        var merged = (hasPending ? w.items : []).concat(items);
+        saveDoc({ wstawka: {
+          id: id,
+          items: merged,
+          anulowanaId: w.anulowanaId || "",
+          ts: hasPending && w.ts ? w.ts : Date.now()
+        } }).then(function () {
+          toast(state.doc.tryb === "stop"
+            ? "Wysłano — nic nie gra, więc nagranie zagra od razu, a potem wróci ekran stopu."
+            : "Wysłano po obecnym graniu: " + pluralFilmy(items.length)
+              + ". Zagra po końcu bieżącego pliku, potem odtwarzacz wróci do poprzedniego trybu.");
+        }).catch(function () {});
+        return true;
+      }
+      $("#wstawkaForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var form = e.target;
+        var url = normalizeUrl(form.url.value);
+        if (!url) { toast("Ten link nie wygląda poprawnie — wklej pełny adres, np. https://files.catbox.moe/nagranie.mp4"); return; }
+        var tytul = form.tytul.value.trim() || titleFromUrl(url);
+        if (sendInsert([{ url: url, tytul: tytul }])) {
+          form.url.value = "";
+          form.tytul.value = "";
+        }
+      });
+      $("#wstawkaBulkBtn").addEventListener("click", function () {
+        var area = $("#wstawkaBulk");
+        var lines = area.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var items = [], bad = 0;
+        lines.forEach(function (line) {
+          var url = normalizeUrl(line);
+          if (url) items.push({ url: url, tytul: titleFromUrl(url) });
+          else bad++;
+        });
+        if (!lines.length) { toast("Wklej najpierw linki — jeden w linii."); return; }
+        if (sendInsert(items) && !bad) area.value = "";
+        if (bad) toast(bad + " linii pominięto — nie wyglądają na linki.");
+      });
+      $("#wstawkaCancel").addEventListener("click", function () {
+        saveDoc({ wstawka: {
+          id: "", items: [],
+          anulowanaId: state.doc.wstawka.id || "", ts: 0
+        } }).then(function () {
+          toast("Anulowano oczekującą wstawkę — odtwarzacz gra dalej bez niej.");
+        }).catch(function () {});
+      });
+
+      $("#titlesToggle").addEventListener("click", function () {
+        saveDoc({ pokazujTytuly: !state.doc.pokazujTytuly }).catch(function () {});
+      });
+      $("#previewSound").addEventListener("click", function () {
+        var v = $("#previewVideo");
+        v.muted = !v.muted;
+        $("#previewSound").textContent = v.muted ? "Włącz dźwięk podglądu" : "Wycisz podgląd";
+        if (!v.muted) v.play().catch(function () {});
+      });
+      $("#previewVideo").addEventListener("click", function () {
+        var v = $("#previewVideo");
+        if (v.paused) v.play().catch(function () {}); else v.pause();
+      });
+
+      /* ---------------- logowanie i PIN ---------------- */
+      function showLoginError(msg) {
+        var el = $("#loginError");
+        el.textContent = msg || "";
+        el.hidden = !msg;
+      }
+      function showPinError(msg) {
+        var el = $("#pinError");
+        el.textContent = msg || "";
+        el.hidden = !msg;
+      }
+
+      $("#loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!auth) { showLoginError("Nie udało się wczytać Firebase SDK. Sprawdź połączenie i odśwież stronę."); return; }
+        var email = $("#loginEmail").value.trim().toLowerCase();
+        var password = $("#loginPassword").value;
+        if (email !== OWNER_EMAIL) {
+          showLoginError("Panel przyjmuje tylko konto " + OWNER_EMAIL + ".");
+          return;
+        }
+        showLoginError("");
+        var btn = $("#loginBtn");
+        btn.disabled = true;
+        btn.textContent = "Logowanie…";
+        auth.signInWithEmailAndPassword(email, password).catch(function (err) {
+          showLoginError(fbErrorMessage(err));
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = "Zaloguj";
+        });
+      });
+
+      $("#googleLoginBtn").addEventListener("click", function () {
+        if (!auth) { showLoginError("Nie udało się wczytać Firebase SDK. Sprawdź połączenie i odśwież stronę."); return; }
+        showLoginError("");
+        var btn = $("#googleLoginBtn");
+        var label = btn.querySelector("span");
+        btn.disabled = true;
+        label.textContent = "Otwieram logowanie Google…";
+        var provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ login_hint: OWNER_EMAIL, prompt: "select_account" });
+        auth.signInWithPopup(provider).catch(function (err) {
+          if (err && err.code === "auth/popup-blocked") {
+            /* popup zablokowany (np. wbudowana przeglądarka) — przejdź przez przekierowanie */
+            return auth.signInWithRedirect(provider);
+          }
+          showLoginError(fbErrorMessage(err));
+        }).then(function () {
+          btn.disabled = false;
+          label.textContent = "Zaloguj przez Google";
+        });
+      });
+
+      function setupPinView(mode) {
+        state.pinMode = mode;
+        state.pinAttempts = 0;
+        showPinError("");
+        $("#pinInput").value = "";
+        $("#pinRepeat").value = "";
+        if (mode === "set") {
+          $("#pinTitle").textContent = "Ustaw PIN";
+          $("#pinSub").textContent = "Pierwsze wejście do panelu — wymyśl PIN (4–8 cyfr). Będziesz go podawać przy każdym otwarciu panelu, a w bazie zapisze się tylko jego hash.";
+          $("#pinLabel").textContent = "Nowy PIN";
+          $("#pinRepeatField").hidden = false;
+          $("#pinBtn").textContent = "Zapisz PIN i otwórz panel";
+        } else {
+          $("#pinTitle").textContent = "Podaj PIN";
+          $("#pinSub").textContent = "Konto jest zalogowane. PIN odblokowuje panel na tym urządzeniu.";
+          $("#pinLabel").textContent = "PIN";
+          $("#pinRepeatField").hidden = true;
+          $("#pinBtn").textContent = "Odblokuj panel";
+        }
+        showAppView();
+        setTimeout(function () { $("#pinInput").focus(); }, 60);
+      }
+
+      function unlockPanel() {
+        state.unlocked = true;
+        showAppView();
+        renderPanel();
+        if (previewPlayer) previewPlayer.apply(state.doc);
+        if (!state.docExists) {
+          saveDoc(JSON.parse(JSON.stringify(DEFAULT_DOC))).then(function () {
+            toast("Panel gotowy. Dodaj filmy i wybierz tryb na górze.");
+          }).catch(function () {});
+        }
+      }
+
+      $("#pinForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pin = $("#pinInput").value.trim();
+        if (!validPin(pin)) { showPinError("PIN musi mieć od 4 do 8 cyfr."); return; }
+        var btn = $("#pinBtn");
+        btn.disabled = true;
+        var done = function () { btn.disabled = false; };
+
+        if (state.pinMode === "set") {
+          if (pin !== $("#pinRepeat").value.trim()) {
+            showPinError("PIN-y się nie zgadzają. Spróbuj jeszcze raz.");
+            done();
+            return;
+          }
+          var salt = randomSalt();
+          hashPin(salt, pin).then(function (hash) {
+            return pinRef.set({
+              salt: salt,
+              hash: hash,
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }).then(function () {
+            toast("PIN ustawiony.");
+            unlockPanel();
+          }).catch(function (err) {
+            showPinError(fbErrorMessage(err));
+          }).then(done);
+        } else {
+          pinRef.get().then(function (snap) {
+            if (!snap.exists) { setupPinView("set"); return null; }
+            var data = snap.data();
+            return hashPin(data.salt, pin).then(function (hash) {
+              if (hash === data.hash) {
+                unlockPanel();
+              } else {
+                state.pinAttempts++;
+                $("#pinInput").value = "";
+                if (state.pinAttempts >= 5) {
+                  showPinError("Pięć błędnych prób — wylogowuję konto.");
+                  setTimeout(function () { if (auth) auth.signOut(); }, 900);
+                } else {
+                  showPinError("Zły PIN (próba " + state.pinAttempts + " z 5).");
+                }
+              }
+            });
+          }).catch(function (err) {
+            showPinError(fbErrorMessage(err));
+          }).then(done);
+        }
+      });
+
+      $("#pinChangeForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var current = $("#pinCurrent").value.trim();
+        var next = $("#pinNew").value.trim();
+        var repeat = $("#pinNewRepeat").value.trim();
+        if (!validPin(next)) { toast("Nowy PIN musi mieć od 4 do 8 cyfr."); return; }
+        if (next !== repeat) { toast("Nowe PIN-y się nie zgadzają."); return; }
+        pinRef.get().then(function (snap) {
+          if (!snap.exists) throw { code: "pin-missing" };
+          var data = snap.data();
+          return hashPin(data.salt, current).then(function (hash) {
+            if (hash !== data.hash) throw { code: "pin-wrong" };
+            var salt = randomSalt();
+            return hashPin(salt, next).then(function (newHash) {
+              return pinRef.set({
+                salt: salt,
+                hash: newHash,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            });
+          });
+        }).then(function () {
+          $("#pinCurrent").value = "";
+          $("#pinNew").value = "";
+          $("#pinNewRepeat").value = "";
+          toast("PIN zmieniony.");
+        }).catch(function (err) {
+          if (err && err.code === "pin-wrong") toast("Obecny PIN jest nieprawidłowy.");
+          else if (err && err.code === "pin-missing") toast("W bazie nie ma jeszcze PIN-u.");
+          else toast(fbErrorMessage(err));
+        });
+      });
+
+      $$("[data-logout]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.unlocked = false;
+          if (auth) auth.signOut();
+          showAppView();
+          toast("Wylogowano.");
+        });
+      });
+
+      $("#previewVideo").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      $$("[data-copy-rules]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          function done() { toast("Reguły skopiowane — wklej w Firestore → Rules → Publish."); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(RULES_TEXT).then(done).catch(function () {
+              toast("Nie udało się skopiować — zaznacz tekst reguł ręcznie.");
+            });
+          } else {
+            toast("Zaznacz tekst reguł ręcznie i skopiuj.");
+          }
+        });
+      });
+      $$(".rules-pre").forEach(function (pre) { pre.textContent = RULES_TEXT; });
+
+      /* ---------------- start ---------------- */
+      previewPlayer = new Player($("#previewVideo"), {
+        napis: $("#previewNapis"), tytul: $("#previewTytul"), msg: $("#previewMsg")
+      }, {
+        onNowPlaying: updateNowPlaying,
+        onInsertStart: function (insertId) {
+          if (state.unlocked && state.doc.wstawka.id === insertId) {
+            saveDoc({ wstawka: {
+              id: "", items: [],
+              anulowanaId: state.doc.wstawka.anulowanaId || "", ts: 0
+            } }).catch(function () {});
+          }
+        },
+        onQueueEnd: function () {
+          if (state.unlocked && state.doc.tryb === "kolejka") {
+            showBanner("Kolejka dobiegła końca — odtwarzacz pokazuje już przerwę.", "Przełącz tryb na przerwę", function () {
+              setTryb("przerwa");
+            });
+          }
+        }
+      });
+
+      if (!firebaseReady) {
+        showLoginError("Nie udało się wczytać Firebase SDK z sieci. Sprawdź połączenie i odśwież stronę.");
+        setConn("err", "Brak Firebase SDK");
+      } else {
+        stanRef.onSnapshot(function (snap) {
+          state.docLoaded = true;
+          state.docExists = snap.exists;
+          state.doc = normalizeDoc(snap.exists ? snap.data() : null);
+          setConn("ok", "Połączono z Firebase · projekt transmition");
+          if (state.unlocked) {
+            renderPanel();
+            previewPlayer.apply(state.doc);
+          }
+        }, function (err) {
+          setConn("err", "Brak dostępu do bazy");
+          if (state.unlocked) showBanner(fbErrorMessage(err));
+        });
+
+        /* powrót z logowania Google przez przekierowanie — pokaż ewentualny błąd */
+        auth.getRedirectResult().catch(function (err) {
+          showLoginError(fbErrorMessage(err));
+        });
+
+        auth.onAuthStateChanged(function (user) {
+          if (user && (user.email || "").toLowerCase() !== OWNER_EMAIL) {
+            state.user = null;
+            state.unlocked = false;
+            auth.signOut();
+            showLoginError("To konto nie ma dostępu do panelu. Zaloguj się jako " + OWNER_EMAIL + ".");
+            showAppView();
+            return;
+          }
+          state.user = user;
+          if (!user) {
+            state.unlocked = false;
+            showAppView();
+            return;
+          }
+          if (state.unlocked) { showAppView(); return; }
+          pinRef.get().then(function (snap) {
+            setupPinView(snap.exists ? "verify" : "set");
+          }).catch(function (err) {
+            setupPinView("verify");
+            showPinError(fbErrorMessage(err));
+          });
+        });
+      }
+
+      showAppView();
+    </script>
+  </body>
+</html>
