@@ -686,6 +686,18 @@
         pinAttempts: 0,
         przerwaDirty: false
       };
+
+      /* Przełączanie widoków: logowanie -> PIN -> panel. */
+      function showAppView() {
+        var login = $("#view-login");
+        var pin = $("#view-pin");
+        var panel = $("#view-panel");
+        if (!login || !pin || !panel) return;
+        login.hidden = !!state.user;
+        pin.hidden = !state.user || state.unlocked;
+        panel.hidden = !state.user || !state.unlocked;
+      }
+
       var TRYB_LABEL = {
         stop: "STOP",
         przerwa: "PRZERWA",
