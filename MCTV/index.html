@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>MCTV — odtwarzacz</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; height: 100%; background: #000; }
+      body {
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #fff; overflow: hidden;
+      }
+      [hidden] { display: none !important; }
+      .screen { position: fixed; inset: 0; background: #000; }
+      .screen video {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: contain; background: #000;
+      }
+      .napis {
+        position: absolute; left: 0; right: 0; bottom: 7%; text-align: center;
+        font-weight: 800; font-size: clamp(24px, 6vw, 54px); line-height: 1.2;
+        text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 3px rgba(0,0,0,.9);
+        padding: 0 16px; pointer-events: none;
+      }
+      .tytul {
+        position: absolute; left: 22px; bottom: 22px; max-width: 82%;
+        background: rgba(0,0,0,.62); font-weight: 600;
+        font-size: clamp(15px, 2.4vw, 22px);
+        padding: 7px 12px; border-radius: 8px; pointer-events: none;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .msg {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        text-align: center; color: #e8eaf0; font-weight: 700;
+        font-size: clamp(20px, 4.5vw, 40px); padding: 24px; pointer-events: none;
+      }
+      .chrome {
+        position: absolute; top: 14px; left: 14px; right: 14px; z-index: 3;
+        display: flex; justify-content: flex-end; gap: 10px;
+        opacity: 0; transition: opacity .25s;
+      }
+      .screen:hover .chrome, .screen:focus-within .chrome,
+      .screen.show-chrome .chrome { opacity: 1; }
+      .chrome-btn {
+        min-height: 42px; padding: 9px 16px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.55);
+        color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer;
+      }
+      .start-overlay {
+        position: absolute; inset: 0; z-index: 2; width: 100%;
+        background: rgba(0,0,0,.45); border: 0; color: #fff; font: inherit;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        font-size: 20px; font-weight: 700; padding: 24px; cursor: pointer;
+      }
+      .start-overlay .play-circle {
+        width: 84px; height: 84px; border-radius: 50%;
+        background: #d92c22; display: flex; align-items: center; justify-content: center;
+        font-size: 34px; padding-left: 6px;
+      }
+      @media (prefers-reduced-motion: reduce) { .chrome { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <!--
+      ODTWARZACZ GOŚCIA — główny index.html repozytorium MCTV,
+      czyli dorsz215.github.io/MCTV/
+      Bez logowania i bez opcji pobierania. Panel (logowanie Google +
+      e-mail/hasło + PIN) jest osobnym plikiem: panel/index.html
+      pod dorsz215.github.io/MCTV/panel
+    -->
+    <div class="screen" id="screen">
+      <video id="video" playsinline controlslist="nodownload noremoteplayback" disablepictureinpicture></video>
+      <div class="msg" id="msg">Łączenie z transmisją…</div>
+      <div class="napis" id="napis" hidden></div>
+      <div class="tytul" id="tytul" hidden></div>
+      <button class="start-overlay" id="start" hidden type="button">
+        <span class="play-circle" aria-hidden="true">▶</span>
+        <span>Kliknij, aby odtworzyć z dźwiękiem</span>
+      </button>
+      <div class="chrome">
+        <button class="chrome-btn" id="mute" type="button">Wycisz</button>
+      </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+      "use strict";
+
+      /* Config projektu "transmition" — wpisany na stałe.
+         Odtwarzacz tylko CZYTA publiczny dokument transmisja/stan.
+         Nie ma tu Firebase Auth, logowania ani PIN-u. */
+      var firebaseConfig = {
+        apiKey: "AIzaSyDJ6cKpjHFna2fenOP-bwC35QMDctKPqKo",
+        authDomain: "transmition.firebaseapp.com",
+        projectId: "transmition",
+        storageBucket: "transmition.firebasestorage.app",
+        messagingSenderId: "139669790559",
+        appId: "1:139669790559:web:130a6e93746c1c5322e0ea",
+        measurementId: "G-4F1TKD35GQ"
+      };
+
+      function $(sel) { return document.querySelector(sel); }
+      var video = $("#video"), msgEl = $("#msg"), napisEl = $("#napis"),
+          tytulEl = $("#tytul"), startBtn = $("#start"), muteBtn = $("#mute"),
+          screenEl = $("#screen");
+
+      var doc = { tryb: "stop", przerwa: { url: "", tytul: "", napis: "" },
+                  petla: [], kolejka: [], runId: "", pokazujTytuly: true,
+                  wstawka: { id: "", items: [], anulowanaId: "", ts: 0 } };
+      var mode = null, list = [], index = 0, runId = "",
+          fallback = false, currentUrl = "", errStreak = 0;
+      /* wstawka "po obecnym graniu" */
+      var insertQueue = [], insertId = "", inInsert = false,
+          insertList = [], insertIndex = 0,
+          resumeMode = null, resumeIndex = 0, lastConsumedInsertId = "";
+
+      function normalizeDoc(data) {
+        var d = { tryb: "stop", przerwa: { url: "", tytul: "", napis: "" },
+                  petla: [], kolejka: [], runId: "", pokazujTytuly: true,
+                  wstawka: { id: "", items: [], anulowanaId: "", ts: 0 } };
+        if (!data) return d;
+        if (["stop", "przerwa", "petla", "kolejka"].indexOf(data.tryb) >= 0) d.tryb = data.tryb;
+        if (data.przerwa && typeof data.przerwa === "object") {
+          d.przerwa.url = String(data.przerwa.url || "");
+          d.przerwa.tytul = String(data.przerwa.tytul || "");
+          d.przerwa.napis = String(data.przerwa.napis || "");
+        }
+        ["petla", "kolejka"].forEach(function (key) {
+          if (Array.isArray(data[key])) {
+            d[key] = data[key]
+              .filter(function (it) { return it && typeof it.url === "string" && it.url; })
+              .map(function (it) { return { url: it.url, tytul: String(it.tytul || "") }; });
+          }
+        });
+        d.runId = String(data.runId || "");
+        d.pokazujTytuly = data.pokazujTytuly !== false;
+        if (data.wstawka && typeof data.wstawka === "object") {
+          d.wstawka.id = String(data.wstawka.id || "");
+          d.wstawka.anulowanaId = String(data.wstawka.anulowanaId || "");
+          d.wstawka.ts = Number(data.wstawka.ts || 0);
+          if (Array.isArray(data.wstawka.items)) {
+            d.wstawka.items = data.wstawka.items
+              .filter(function (it) { return it && typeof it.url === "string" && it.url; })
+              .map(function (it) { return { url: it.url, tytul: String(it.tytul || "") }; });
+          }
+        }
+        return d;
+      }
+
+      function setMsg(text) {
+        msgEl.textContent = text || "";
+        msgEl.hidden = !text;
+      }
+      function updateMuteLabel() {
+        muteBtn.textContent = video.muted ? "Włącz dźwięk" : "Wycisz";
+      }
+      function showChrome(ms) {
+        screenEl.classList.add("show-chrome");
+        setTimeout(function () { screenEl.classList.remove("show-chrome"); }, ms || 2200);
+      }
+      function tryPlay() {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {
+          if (!video.muted) {
+            /* autoplay z dźwiękiem zablokowany — graj wyciszony,
+               gość włączy dźwięk przyciskiem */
+            video.muted = true;
+            updateMuteLabel();
+            showChrome(3200);
+            var p2 = video.play();
+            if (p2 && p2.catch) p2.catch(function () {
+              if (currentUrl) startBtn.hidden = false;
+            });
+          } else if (currentUrl) {
+            startBtn.hidden = false;
+          }
+        });
+      }
+      function stopVideo() {
+        currentUrl = "";
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        startBtn.hidden = true;
+      }
+      function updateOverlays() {
+        var inPrzerwa = (mode === "przerwa" || fallback) && !inInsert;
+        var napis = inPrzerwa && currentUrl ? (doc.przerwa.napis || "") : "";
+        napisEl.textContent = napis;
+        napisEl.hidden = !napis;
+        var item = inInsert ? insertList[insertIndex]
+          : (mode === "petla" || mode === "kolejka") && !fallback ? list[index] : null;
+        var tytul = item && doc.pokazujTytuly ? (item.tytul || "") : "";
+        tytulEl.textContent = tytul;
+        tytulEl.hidden = !tytul;
+      }
+      function playPrzerwa() {
+        var p = doc.przerwa;
+        if (p.url) {
+          setMsg("");
+          if (currentUrl !== p.url) {
+            currentUrl = p.url;
+            video.loop = !insertQueue.length;
+            video.src = p.url;
+          }
+          tryPlay();
+        } else {
+          stopVideo();
+          setMsg(p.napis || "Zaraz zaczynamy");
+        }
+        updateOverlays();
+      }
+      function playIndex(i) {
+        var item = list[i];
+        if (!item) return;
+        index = i;
+        setMsg("");
+        currentUrl = item.url;
+        video.loop = false;
+        video.src = item.url;
+        tryPlay();
+        updateOverlays();
+      }
+      function start(tryb) {
+        if (insertId) lastConsumedInsertId = insertId;
+        insertQueue = [];
+        insertId = "";
+        inInsert = false;
+        insertList = [];
+        mode = tryb;
+        runId = doc.runId;
+        fallback = false;
+        errStreak = 0;
+        if (tryb === "stop") {
+          stopVideo();
+          setMsg("Transmisja wyłączona");
+          updateOverlays();
+        } else if (tryb === "przerwa") {
+          playPrzerwa();
+        } else {
+          list = doc[tryb].slice();
+          index = 0;
+          if (!list.length) {
+            stopVideo();
+            setMsg(tryb === "petla" ? "Pętla jest pusta" : "Kolejka jest pusta");
+            updateOverlays();
+          } else {
+            playIndex(0);
+          }
+        }
+      }
+      function apply(nextDoc) {
+        applyDoc(nextDoc);
+        syncInsert(nextDoc);
+      }
+      function applyDoc(nextDoc) {
+        doc = nextDoc;
+        var tryb = doc.tryb;
+        var restart = tryb !== mode
+          || (tryb === "kolejka" && doc.runId !== runId)
+          || (tryb === "przerwa" && !inInsert && doc.przerwa.url !== currentUrl)
+          || ((tryb === "petla" || tryb === "kolejka") && !fallback && !currentUrl && doc[tryb].length > 0);
+        if (restart) { start(tryb); return; }
+        if (tryb === "petla" || tryb === "kolejka") list = doc[tryb].slice();
+        if (fallback && doc.przerwa.url !== currentUrl) { playPrzerwa(); return; }
+        if (tryb === "przerwa") { playPrzerwa(); return; }
+        updateOverlays();
+      }
+      /* --- wstawka "po obecnym graniu" ---
+         Bieżący plik dogrywa do końca; dopiero wtedy gra wstawka
+         (nawet w trybie pętli — bez czekania na koniec całej listy),
+         a po niej odtwarzacz wraca do poprzedniego trybu, w pętli
+         i kolejce od następnego pliku po tym, który się skończył. */
+      function syncInsert(nextDoc) {
+        var w = nextDoc.wstawka || { id: "", items: [], anulowanaId: "", ts: 0 };
+        if (w.anulowanaId && w.anulowanaId === insertId && !inInsert) {
+          insertQueue = [];
+          insertId = "";
+          if ((mode === "przerwa" || fallback) && currentUrl) video.loop = true;
+        }
+        if (!w.id || !w.items.length) return;
+        if (w.id === lastConsumedInsertId) return;
+        if (inInsert && w.id === insertId) {
+          var extra = w.items.slice(insertList.length);
+          if (extra.length) insertList = insertList.concat(extra);
+          return;
+        }
+        if (w.id === insertId) { insertQueue = w.items.slice(); return; }
+        /* świeżo dołączony gość nie odtwarza starej, dawno zagranej wstawki */
+        if (w.ts && Date.now() - w.ts > 30 * 60 * 1000) {
+          lastConsumedInsertId = w.id;
+          return;
+        }
+        insertId = w.id;
+        insertQueue = w.items.slice();
+        if ((mode === "przerwa" || fallback) && currentUrl) video.loop = false;
+        if (!currentUrl && !inInsert) beginInsert();
+      }
+      function beginInsert() {
+        if (!insertQueue.length) return false;
+        inInsert = true;
+        insertList = insertQueue;
+        insertQueue = [];
+        insertIndex = 0;
+        resumeMode = fallback ? "fallback" : mode;
+        resumeIndex = (mode === "petla" || mode === "kolejka") && !fallback ? index + 1 : 0;
+        playInsertIndex(0);
+        return true;
+      }
+      function playInsertIndex(i) {
+        var item = insertList[i];
+        if (!item) return;
+        insertIndex = i;
+        setMsg("");
+        currentUrl = item.url;
+        video.loop = false;
+        video.src = item.url;
+        tryPlay();
+        updateOverlays();
+      }
+      function finishInsert() {
+        inInsert = false;
+        lastConsumedInsertId = insertId;
+        insertId = "";
+        insertList = [];
+        if (insertQueue.length) { beginInsert(); return; }
+        if (resumeMode === "petla") {
+          list = doc.petla.slice();
+          if (list.length) playIndex(resumeIndex % list.length);
+          else { stopVideo(); setMsg("Pętla jest pusta"); updateOverlays(); }
+        } else if (resumeMode === "kolejka") {
+          list = doc.kolejka.slice();
+          if (resumeIndex < list.length) {
+            playIndex(resumeIndex);
+          } else {
+            fallback = true;
+            playPrzerwa();
+          }
+        } else if (resumeMode === "fallback") {
+          fallback = true;
+          playPrzerwa();
+        } else if (resumeMode === "przerwa") {
+          playPrzerwa();
+        } else {
+          stopVideo();
+          setMsg("Transmisja wyłączona");
+          updateOverlays();
+        }
+      }
+      function advance() {
+        if (inInsert) {
+          if (insertIndex + 1 < insertList.length) playInsertIndex(insertIndex + 1);
+          else finishInsert();
+          return;
+        }
+        if (insertQueue.length) { beginInsert(); return; }
+        if (mode === "petla") {
+          if (list.length) playIndex((index + 1) % list.length);
+        } else if (mode === "kolejka" && !fallback) {
+          if (index + 1 < list.length) {
+            playIndex(index + 1);
+          } else {
+            fallback = true;
+            playPrzerwa();
+          }
+        }
+      }
+
+      video.addEventListener("ended", advance);
+      video.addEventListener("error", function () {
+        if (!currentUrl) return;
+        errStreak++;
+        if (inInsert) {
+          if (errStreak >= Math.max(insertList.length, 1)) finishInsert();
+          else advance();
+        } else if (mode === "petla" || (mode === "kolejka" && !fallback)) {
+          if (errStreak >= Math.max(list.length, 1)) {
+            stopVideo();
+            setMsg("Nie udało się odtworzyć filmów.");
+            updateOverlays();
+          } else {
+            advance();
+          }
+        } else {
+          stopVideo();
+          setMsg(doc.przerwa.napis || "Nie udało się wczytać filmu przerwy.");
+          updateOverlays();
+        }
+      }, true);
+      video.addEventListener("playing", function () {
+        errStreak = 0;
+        startBtn.hidden = true;
+      });
+      video.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      video.addEventListener("click", function () {
+        if (!video.currentSrc) return;
+        if (video.paused) tryPlay(); else video.pause();
+        showChrome();
+      });
+      muteBtn.addEventListener("click", function () {
+        video.muted = !video.muted;
+        updateMuteLabel();
+        if (!video.muted && video.paused && currentUrl) tryPlay();
+      });
+      startBtn.addEventListener("click", function () {
+        video.muted = false;
+        updateMuteLabel();
+        startBtn.hidden = true;
+        tryPlay();
+      });
+
+      showChrome(2600);
+
+      if (typeof firebase === "undefined" || !firebase.initializeApp) {
+        setMsg("Brak połączenia z transmisją.");
+      } else {
+        firebase.initializeApp(firebaseConfig);
+        firebase.firestore().collection("transmisja").doc("stan").onSnapshot(function (snap) {
+          apply(normalizeDoc(snap.exists ? snap.data() : null));
+        }, function () {
+          setMsg("Brak połączenia z bazą transmisji.");
+        });
+      }
+    </script>
+  </body>
+</html>
