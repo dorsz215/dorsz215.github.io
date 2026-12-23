@@ -673,6 +673,7 @@
         petla: [],
         kolejka: [],
         runId: "",
+        startTs: 0,
         pokazujTytuly: true,
         wstawka: { id: "", items: [], anulowanaId: "", ts: 0 }
       };
@@ -722,6 +723,7 @@
           }
         });
         d.runId = String(data.runId || "");
+        d.startTs = Number(data.startTs || 0);
         d.pokazujTytuly = data.pokazujTytuly !== false;
         if (data.wstawka && typeof data.wstawka === "object") {
           d.wstawka.id = String(data.wstawka.id || "");
@@ -821,7 +823,7 @@
         }
         this.updateOverlays();
       };
-      Player.prototype.playIndex = function (i) {
+      Player.prototype.playIndex = function (i, offset) {
         var item = this.list[i];
         if (!item) return;
         this.index = i;
@@ -829,8 +831,54 @@
         this.currentUrl = item.url;
         this.video.loop = false;
         this.video.src = item.url;
+        if (offset && offset > 0.5) {
+          var seekTo = offset, video = this.video;
+          var onMeta = function () {
+            video.removeEventListener("loadedmetadata", onMeta);
+            try { video.currentTime = Math.min(seekTo, Math.max(0, (video.duration || seekTo + 1) - 0.3)); } catch (e) {}
+          };
+          video.addEventListener("loadedmetadata", onMeta);
+        }
         this.tryPlay();
         this.updateOverlays();
+      };
+      /* synchronizacja z serwerem: pozycja od startTs z bazy */
+      Player.prototype.playSynced = function (tryb) {
+        var self = this;
+        var elapsed = this.doc.startTs ? (Date.now() - this.doc.startTs) / 1000 : 0;
+        if (!elapsed || elapsed < 2 || !this.list.length) { this.playIndex(0); return; }
+        var items = this.list.slice();
+        var probe = function (url) {
+          return new Promise(function (resolve) {
+            var v = document.createElement("video");
+            v.preload = "metadata";
+            v.muted = true;
+            var done = false;
+            var finish = function (d) { if (!done) { done = true; resolve(d || 0); } };
+            v.addEventListener("loadedmetadata", function () { finish(v.duration); });
+            v.addEventListener("error", function () { finish(0); });
+            setTimeout(function () { finish(0); }, 8000);
+            v.src = url;
+          });
+        };
+        Promise.all(items.map(function (it) { return probe(it.url); })).then(function (durs) {
+          if (self.mode !== tryb || self.inInsert) return;
+          var total = durs.reduce(function (a, b) { return a + (b || 0); }, 0);
+          if (!total) { self.playIndex(0); return; }
+          var pos = tryb === "petla" ? elapsed % total : elapsed;
+          if (tryb === "kolejka" && pos >= total) {
+            self.fallback = true;
+            self.playPrzerwa();
+            if (self.onQueueEnd) self.onQueueEnd();
+            return;
+          }
+          for (var i = 0; i < items.length; i++) {
+            var d = durs[i] || 0;
+            if (pos < d) { self.playIndex(i, pos); return; }
+            pos -= d;
+          }
+          self.playIndex(0);
+        });
       };
       Player.prototype.start = function (tryb) {
         if (this.insertId) this.lastConsumedInsertId = this.insertId;
@@ -856,7 +904,7 @@
             this.setMsg(tryb === "petla" ? "Pętla jest pusta" : "Kolejka jest pusta");
             this.updateOverlays();
           } else {
-            this.playIndex(0);
+            this.playSynced(tryb);
           }
         }
       };
@@ -1180,7 +1228,7 @@
       function setTryb(tryb) {
         if (tryb === "petla" && !state.doc.petla.length) { toast("Pętla jest pusta — dodaj najpierw film."); return; }
         if (tryb === "kolejka" && !state.doc.kolejka.length) { toast("Kolejka jest pusta — dodaj najpierw filmy."); return; }
-        var partial = { tryb: tryb };
+        var partial = { tryb: tryb, startTs: Date.now() };
         if (tryb === "kolejka") {
           partial.runId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
         }

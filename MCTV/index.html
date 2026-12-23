@@ -112,7 +112,7 @@
           screenEl = $("#screen");
 
       var doc = { tryb: "stop", przerwa: { url: "", tytul: "", napis: "" },
-                  petla: [], kolejka: [], runId: "", pokazujTytuly: true,
+                  petla: [], kolejka: [], runId: "", startTs: 0, pokazujTytuly: true,
                   wstawka: { id: "", items: [], anulowanaId: "", ts: 0 } };
       var mode = null, list = [], index = 0, runId = "",
           fallback = false, currentUrl = "", errStreak = 0;
@@ -123,7 +123,7 @@
 
       function normalizeDoc(data) {
         var d = { tryb: "stop", przerwa: { url: "", tytul: "", napis: "" },
-                  petla: [], kolejka: [], runId: "", pokazujTytuly: true,
+                  petla: [], kolejka: [], runId: "", startTs: 0, pokazujTytuly: true,
                   wstawka: { id: "", items: [], anulowanaId: "", ts: 0 } };
         if (!data) return d;
         if (["stop", "przerwa", "petla", "kolejka"].indexOf(data.tryb) >= 0) d.tryb = data.tryb;
@@ -140,6 +140,7 @@
           }
         });
         d.runId = String(data.runId || "");
+        d.startTs = Number(data.startTs || 0);
         d.pokazujTytuly = data.pokazujTytuly !== false;
         if (data.wstawka && typeof data.wstawka === "object") {
           d.wstawka.id = String(data.wstawka.id || "");
@@ -217,7 +218,7 @@
         }
         updateOverlays();
       }
-      function playIndex(i) {
+      function playIndex(i, offset) {
         var item = list[i];
         if (!item) return;
         index = i;
@@ -225,8 +226,54 @@
         currentUrl = item.url;
         video.loop = false;
         video.src = item.url;
+        if (offset && offset > 0.5) {
+          var seekTo = offset;
+          var onMeta = function () {
+            video.removeEventListener("loadedmetadata", onMeta);
+            try { video.currentTime = Math.min(seekTo, Math.max(0, (video.duration || seekTo + 1) - 0.3)); } catch (e) {}
+          };
+          video.addEventListener("loadedmetadata", onMeta);
+        }
         tryPlay();
         updateOverlays();
+      }
+      /* synchronizacja z serwerem: pozycja liczona od startTs zapisanego
+         w bazie przy włączeniu trybu, więc odświeżenie strony wraca
+         w miejsce, w którym jest transmisja, a nie na początek */
+      function probeDuration(url) {
+        return new Promise(function (resolve) {
+          var v = document.createElement("video");
+          v.preload = "metadata";
+          v.muted = true;
+          var done = false;
+          var finish = function (d) { if (!done) { done = true; resolve(d || 0); } };
+          v.addEventListener("loadedmetadata", function () { finish(v.duration); });
+          v.addEventListener("error", function () { finish(0); });
+          setTimeout(function () { finish(0); }, 8000);
+          v.src = url;
+        });
+      }
+      function playSynced(tryb) {
+        var elapsed = doc.startTs ? (Date.now() - doc.startTs) / 1000 : 0;
+        if (!elapsed || elapsed < 2 || !list.length) { playIndex(0); return; }
+        var items = list.slice();
+        Promise.all(items.map(function (it) { return probeDuration(it.url); })).then(function (durs) {
+          if (mode !== tryb || inInsert) return;
+          var total = durs.reduce(function (a, b) { return a + (b || 0); }, 0);
+          if (!total) { playIndex(0); return; }
+          var pos = tryb === "petla" ? elapsed % total : elapsed;
+          if (tryb === "kolejka" && pos >= total) {
+            fallback = true;
+            playPrzerwa();
+            return;
+          }
+          for (var i = 0; i < items.length; i++) {
+            var d = durs[i] || 0;
+            if (pos < d) { playIndex(i, pos); return; }
+            pos -= d;
+          }
+          playIndex(0);
+        });
       }
       function start(tryb) {
         if (insertId) lastConsumedInsertId = insertId;
@@ -252,7 +299,7 @@
             setMsg(tryb === "petla" ? "Pętla jest pusta" : "Kolejka jest pusta");
             updateOverlays();
           } else {
-            playIndex(0);
+            playSynced(tryb);
           }
         }
       }
