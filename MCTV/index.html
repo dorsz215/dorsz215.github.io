@@ -141,6 +141,7 @@
         });
         d.runId = String(data.runId || "");
         d.startTs = Number(data.startTs || 0);
+        if (!d.startTs && data.updatedAt && data.updatedAt.toMillis) d.startTs = data.updatedAt.toMillis();
         d.pokazujTytuly = data.pokazujTytuly !== false;
         if (data.wstawka && typeof data.wstawka === "object") {
           d.wstawka.id = String(data.wstawka.id || "");
