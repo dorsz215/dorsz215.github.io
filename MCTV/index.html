@@ -47,6 +47,9 @@
       }
       .screen:hover .chrome, .screen:focus-within .chrome,
       .screen.show-chrome .chrome { opacity: 1; }
+      #live {
+        position: absolute; top: 14px; left: 14px; z-index: 4; opacity: 1;
+      }
       .chrome-btn {
         min-height: 42px; padding: 9px 16px; border-radius: 999px;
         border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.55);
@@ -83,8 +86,8 @@
         <span class="play-circle" aria-hidden="true">▶</span>
         <span>Kliknij, aby odtworzyć z dźwiękiem</span>
       </button>
+      <button class="chrome-btn" id="live" type="button">Wróć LIVE</button>
       <div class="chrome">
-        <button class="chrome-btn" id="live" type="button" hidden>Wróć LIVE</button>
         <button class="chrome-btn" id="mute" type="button">Wycisz</button>
       </div>
     </div>
@@ -454,14 +457,9 @@
         showChrome();
       });
       video.addEventListener("pause", function () {
-        if (mode === "petla" || mode === "kolejka") {
-          liveBtn.hidden = false;
-          showChrome(60000);
-        }
+        if (mode === "petla" || mode === "kolejka") showChrome(60000);
       });
-      video.addEventListener("play", function () { liveBtn.hidden = true; });
       liveBtn.addEventListener("click", function () {
-        liveBtn.hidden = true;
         if ((mode === "petla" || mode === "kolejka") && list.length && !inInsert) playSynced(mode);
         else tryPlay();
       });
