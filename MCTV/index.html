@@ -84,6 +84,7 @@
         <span>Kliknij, aby odtworzyć z dźwiękiem</span>
       </button>
       <div class="chrome">
+        <button class="chrome-btn" id="live" type="button" hidden>Wróć LIVE</button>
         <button class="chrome-btn" id="mute" type="button">Wycisz</button>
       </div>
     </div>
@@ -108,7 +109,7 @@
 
       function $(sel) { return document.querySelector(sel); }
       var video = $("#video"), msgEl = $("#msg"), napisEl = $("#napis"),
-          tytulEl = $("#tytul"), startBtn = $("#start"), muteBtn = $("#mute"),
+          tytulEl = $("#tytul"), startBtn = $("#start"), muteBtn = $("#mute"), liveBtn = $("#live"),
           screenEl = $("#screen");
 
       var doc = { tryb: "stop", przerwa: { url: "", tytul: "", napis: "" },
@@ -451,6 +452,18 @@
         if (!video.currentSrc) return;
         if (video.paused) tryPlay(); else video.pause();
         showChrome();
+      });
+      video.addEventListener("pause", function () {
+        if (mode === "petla" || mode === "kolejka") {
+          liveBtn.hidden = false;
+          showChrome(60000);
+        }
+      });
+      video.addEventListener("play", function () { liveBtn.hidden = true; });
+      liveBtn.addEventListener("click", function () {
+        liveBtn.hidden = true;
+        if ((mode === "petla" || mode === "kolejka") && list.length && !inInsert) playSynced(mode);
+        else tryPlay();
       });
       muteBtn.addEventListener("click", function () {
         video.muted = !video.muted;
