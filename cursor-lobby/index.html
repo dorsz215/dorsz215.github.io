@@ -103,7 +103,6 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
 
-    /* Sidebar z przeglądarką lobby w prawym górnym rogu */
     #lobby-sidebar {
       position: fixed;
       top: 62px;
@@ -230,7 +229,6 @@
     .btn-kick { background: #ef4444; color: #fff; }
     .btn-adm { background: #38bdf8; color: #0f172a; }
 
-    /* Czat */
     #chat-box {
       display: none;
       position: fixed;
@@ -284,7 +282,6 @@
       border-color: #38bdf8;
     }
 
-    /* Ekran #login */
     #auth-screen {
       position: fixed;
       inset: 0;
@@ -405,7 +402,6 @@
 </head>
 <body>
 
-  <!-- Ekran #login -->
   <div id="auth-screen">
     <div class="auth-card">
       <div class="auth-tabs" id="auth-tabs">
@@ -449,7 +445,6 @@
     </div>
   </div>
 
-  <!-- Widok lobby (widoczny dopiero po zalogowaniu i weryfikacji e-maila) -->
   <div id="lobby"></div>
 
   <div id="hud">
@@ -464,7 +459,6 @@
     </div>
   </div>
 
-  <!-- Sidebar z przeglądarką lobby w prawym górnym rogu -->
   <aside id="lobby-sidebar">
     <div class="sidebar-header">
       <h3>Przeglądarka lobby</h3>
@@ -492,6 +486,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import {
       getAuth,
       createUserWithEmailAndPassword,
@@ -504,22 +499,22 @@
       getDatabase, ref, set, update, get, onValue, onDisconnect, push, remove, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // WKLEJ SWÓJ CONFIG Z FIREBASE
     const firebaseConfig = {
-      apiKey: "TWOJ_API_KEY",
-      authDomain: "TWOJ_PROJEKT.firebaseapp.com",
-      databaseURL: "https://TWOJ_PROJEKT-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "TWOJ_PROJEKT",
-      storageBucket: "TWOJ_PROJEKT.appspot.com",
-      messagingSenderId: "TWOJ_SENDER_ID",
-      appId: "TWOJ_APP_ID"
+      apiKey: "AIzaSyCkYlaJndQWsfjEyP7kXHwFWYj_2CrV-dU",
+      authDomain: "cursor-lobby-a5032.firebaseapp.com",
+      databaseURL: "https://cursor-lobby-a5032-default-rtdb.firebaseio.com",
+      projectId: "cursor-lobby-a5032",
+      storageBucket: "cursor-lobby-a5032.firebasestorage.app",
+      messagingSenderId: "1012958712728",
+      appId: "1:1012958712728:web:89a03da283c253e2fd51ed",
+      measurementId: "G-15ZRM0GT2K"
     };
 
     const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch {}
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    // Elementy autoryzacji (#login)
     const authScreen = document.getElementById("auth-screen");
     const authTabs = document.getElementById("auth-tabs");
     const authForm = document.getElementById("auth-form");
@@ -536,7 +531,6 @@
     const authError = document.getElementById("auth-error");
     const authInfo = document.getElementById("auth-info");
 
-    // Elementy lobby
     const lobby = document.getElementById("lobby");
     const hud = document.getElementById("hud");
     const chatBox = document.getElementById("chat-box");
@@ -558,7 +552,7 @@
     const colors = ["#38bdf8", "#4ade80", "#f472b6", "#fb923c", "#a78bfa", "#facc15"];
     const myColor = colors[Math.floor(Math.random() * colors.length)];
 
-    let authMode = "login"; // "login" | "register"
+    let authMode = "login";
     let pendingNick = "";
     let myUid = null;
     let myName = null;
@@ -645,7 +639,6 @@
       latestCursors = {};
     }
 
-    // Przełączanie zakładek Logowanie / Rejestracja
     authTabs.addEventListener("click", (e) => {
       const btn = e.target.closest(".auth-tab");
       if (!btn) return;
@@ -653,12 +646,11 @@
       authTabs.querySelectorAll(".auth-tab").forEach(t => t.classList.toggle("active", t === btn));
       nickField.style.display = authMode === "register" ? "block" : "none";
       authNick.required = authMode === "register";
-      authSubmit.textContent = authMode === "register" ? "Zarejestruj się i wyślij kod/link" : "Zaloguj się";
+      authSubmit.textContent = authMode === "register" ? "Zarejestruj się" : "Zaloguj się";
       authError.textContent = "";
       authInfo.textContent = "";
     });
 
-    // Wysyłka formularza logowania / rejestracji
     authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       authError.textContent = "";
@@ -734,7 +726,6 @@
       showLoginScreen(false);
     });
 
-    // Stan zalogowania
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         myUid = null;
@@ -810,7 +801,6 @@
       await registerMyCursorInLobby(currentPin);
     }
 
-    // Sidebar i przeglądarka lobby
     toggleBrowserBtn.addEventListener("click", () => {
       lobbySidebar.classList.toggle("open");
       renderLobbyBrowser();
