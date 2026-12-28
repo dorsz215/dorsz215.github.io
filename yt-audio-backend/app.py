@@ -1,6 +1,7 @@
 from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
-import yt_dlp, tempfile, os, re
+import yt_dlp, tempfile, os, re, requests
+COBALT=['https://api.cobalt.liubquanti.click/','https://cobaltapi.cjs.nz/','https://cobaltapi.squair.xyz/']
 app=Flask(__name__); CORS(app)
 @app.get('/health')
 def health(): return jsonify(ok=True)
@@ -8,6 +9,14 @@ def health(): return jsonify(ok=True)
 def audio():
     url=request.args.get('url','')
     if not re.search(r'(youtube\.com|youtu\.be)',url): return jsonify(error='bad url'),400
+    for base in COBALT:
+        try:
+            r=requests.post(base,json={'url':url,'downloadMode':'audio','audioFormat':'mp3'},headers={'Accept':'application/json'},timeout=20)
+            j=r.json()
+            if j.get('url'):
+                from flask import redirect
+                return redirect(j['url'])
+        except Exception: pass
     tmp=tempfile.mkdtemp()
     opts={'format':'bestaudio/best','outtmpl':tmp+'/a.%(ext)s','postprocessors':[{'key':'FFmpegExtractAudio','preferredcodec':'mp3'}],'quiet':True,'noplaylist':True}
     try:
