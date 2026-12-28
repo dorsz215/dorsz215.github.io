@@ -304,14 +304,13 @@
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getDatabase, ref, set, update, get, onValue, onDisconnect, push, remove, serverTimestamp
+      getDatabase, ref, set, update, get, onValue, onDisconnect, push, remove
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // ZMIEN databaseURL JEŚLI W ZAKŁADCE "DATA" MASZ .europe-west1.firebasedatabase.app
     const firebaseConfig = {
       apiKey: "AIzaSyCkYlaJndQWsfjEyP7kXHwFWYj_2CrV-dU",
       authDomain: "cursor-lobby-a5032.firebaseapp.com",
-      databaseURL: "https://cursor-lobby-a5032-default-rtdb.firebaseio.com",
+      databaseURL: "https://cursor-lobby-a5032-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "cursor-lobby-a5032",
       storageBucket: "cursor-lobby-a5032.firebasestorage.app",
       messagingSenderId: "1012958712728",
@@ -367,14 +366,20 @@
     let myUid = null;
     let myName = "Gracz";
     let currentPin = null;
-    let isAdm = false;
-    let isOwn = false;
+    let admin = false;
+    let owner = false;
     let cursorNodes = {};
     let latestCursors = {};
     let allLobbiesData = {};
     let unsubUser = null, unsubLobbies = null, unsubCursors = null, unsubChat = null;
     let lobbyStarted = false;
     let lastSent = 0;
+
+    function getRoleTag() {
+      if (owner) return "isOwn";
+      if (admin) return "admin";
+      return "user";
+    }
 
     function generatePin() {
       return String(Math.floor(100000 + Math.random() * 900000));
@@ -551,13 +556,27 @@
         const snap = await get(userRef);
         if (snap.exists()) {
           const d = snap.val();
-          isAdm = Boolean(d.isAdm);
-          isOwn = Boolean(d.isOwn);
+          admin = Boolean(d.admin ?? d.isAdm);
+          owner = Boolean(d.owner ?? d.isOwn);
           myName = pendingNick || d.name || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
-          await update(userRef, { name: myName, email: user.email || "", online: true, currentPin, emailVerified: true });
+          await update(userRef, {
+            name: myName,
+            email: user.email || "",
+            admin,
+            owner,
+            online: true,
+            currentPin
+          });
         } else {
           myName = pendingNick || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
-          await set(userRef, { name: myName, email: user.email || "", isAdm: false, isOwn: false, online: true, currentPin, emailVerified: true });
+          await set(userRef, {
+            name: myName,
+            email: user.email || "",
+            admin: false,
+            owner: false,
+            online: true,
+            currentPin
+          });
         }
         onDisconnect(ref(db, `users/${myUid}/online`)).set(false);
       } catch (err) {
@@ -567,8 +586,8 @@
       unsubUser = onValue(userRef, (s) => {
         if (!s.exists()) return;
         const d = s.val();
-        isAdm = Boolean(d.isAdm);
-        isOwn = Boolean(d.isOwn);
+        admin = Boolean(d.admin ?? d.isAdm);
+        owner = Boolean(d.owner ?? d.isOwn);
         if (d.name) myName = d.name;
         updateRoleBadge();
       });
@@ -596,7 +615,7 @@
 
       const myCursorRef = ref(db, `lobbies/${currentPin}/cursors/${myUid}`);
       try {
-        await set(myCursorRef, { name: myName, x: 50, y: 50, color: myColor, isAdm, isOwn });
+        await set(myCursorRef, { name: myName, x: 50, y: 50, color: myColor, admin, owner });
         onDisconnect(myCursorRef).remove();
       } catch (err) {
         addSystemMsg(`Błąd kursora w bazie: ${err.message}`);
@@ -625,19 +644,29 @@
           const el = cursorNodes[id];
           el.style.left = `${c.x}%`;
           el.style.top = `${c.y}%`;
-          el.querySelector(".cursor-label").textContent = (c.isOwn ? "👑 " : c.isAdm ? "🛡️ " : "") + (c.name || "Anon");
+          const isO = Boolean(c.owner ?? c.isOwn);
+          const isA = Boolean(c.admin ?? c.isAdm);
+          el.querySelector(".cursor-label").textContent = (isO ? "👑 " : isA ? "🛡️ " : "") + (c.name || "Anon");
         });
         if (lobbySidebar.classList.contains("open")) renderPlayers();
       });
 
+      // Czat bezpośrednio w lobbies/$pin/chat z formatem { author, msg, role }
       unsubChat = onValue(ref(db, `lobbies/${currentPin}/chat`), (snap) => {
         messagesEl.innerHTML = "";
         const data = snap.val() || {};
         Object.values(data).slice(-40).forEach(m => {
           const div = document.createElement("div");
-          div.className = `msg ${m.type || ""}`;
-          if (m.type === "system") div.textContent = `[SYSTEM] ${m.text}`;
-          else div.innerHTML = `<b>${m.isOwn ? "👑 " : m.isAdm ? "🛡️ " : ""}${escapeHtml(m.name || "Anon")}:</b> ${escapeHtml(m.text)}`;
+          const role = m.role || "";
+          div.className = `msg ${role === "isOwn" ? "owner" : role === "admin" ? "admin" : role === "system" ? "system" : ""}`;
+          if (role === "system") {
+            div.textContent = `[SYSTEM] ${m.msg ?? m.text ?? ""}`;
+          } else {
+            const badge = role === "isOwn" ? "👑 " : role === "admin" ? "🛡️ " : "";
+            const author = m.author ?? m.name ?? "Anon";
+            const msgText = m.msg ?? m.text ?? "";
+            div.innerHTML = `<b>${badge}${escapeHtml(author)}:</b> ${escapeHtml(msgText)}`;
+          }
           messagesEl.appendChild(div);
         });
         messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -647,8 +676,8 @@
     }
 
     function updateRoleBadge() {
-      if (isOwn) roleBadge.innerHTML = `<span class="role-owner">👑 OWNER</span>`;
-      else if (isAdm) roleBadge.innerHTML = `<span class="role-admin">🛡️ ADMIN</span>`;
+      if (owner) roleBadge.innerHTML = `<span class="role-owner">👑 OWNER</span>`;
+      else if (admin) roleBadge.innerHTML = `<span class="role-admin">🛡️ ADMIN</span>`;
       else roleBadge.innerHTML = `Naciśnij <b>/</b> aby pisać`;
     }
 
@@ -671,8 +700,8 @@
       const entries = Object.entries(latestCursors);
       if (!entries.length) { playersListEl.innerHTML = ""; return; }
       playersListEl.innerHTML = entries.map(([uid, c]) => {
-        const btns = (isAdm || isOwn) && uid !== myUid
-          ? `<div><button class="mini-btn btn-kick" data-kick="${escapeHtml(uid)}">Kick</button>${isOwn ? `<button class="mini-btn btn-adm" data-adm="${escapeHtml(uid)}">+Adm</button>` : ""}</div>`
+        const btns = (admin || owner) && uid !== myUid
+          ? `<div><button class="mini-btn btn-kick" data-kick="${escapeHtml(uid)}">Kick</button>${owner ? `<button class="mini-btn btn-adm" data-adm="${escapeHtml(uid)}">+Adm</button>` : ""}</div>`
           : "";
         return `<div class="player-item"><div><b>${escapeHtml(c.name || "Anon")}</b><br><span style="color:#94a3b8;font-size:10px;">${escapeHtml(uid)}</span></div>${btns}</div>`;
       }).join("");
@@ -699,7 +728,7 @@
       update(ref(db, `lobbies/${currentPin}/cursors/${myUid}`), {
         x: Number(((e.clientX / window.innerWidth) * 100).toFixed(2)),
         y: Number(((e.clientY / window.innerHeight) * 100).toFixed(2)),
-        name: myName, color: myColor, isAdm, isOwn
+        name: myName, color: myColor, admin, owner
       }).catch(() => {});
     });
 
@@ -719,9 +748,9 @@
 
       try {
         await push(ref(db, `lobbies/${currentPin}/chat`), {
-          uid: myUid, name: myName, text, isAdm, isOwn,
-          type: isOwn ? "owner" : (isAdm ? "admin" : ""),
-          ts: serverTimestamp()
+          author: myName,
+          msg: text,
+          role: getRoleTag()
         });
       } catch (err) {
         addSystemMsg(`Nie wysłano wiadomości: ${err.message}`);
@@ -731,20 +760,36 @@
     async function runCommand(raw) {
       const [cmd, ...rest] = raw.split(" ");
       const arg = rest.join(" ");
-      if (!isAdm && !isOwn) { addSystemMsg("Brak uprawnień."); return; }
+      if (!admin && !owner) { addSystemMsg("Brak uprawnień."); return; }
 
       try {
         if (cmd === "/clear") {
           await remove(ref(db, `lobbies/${currentPin}/chat`));
-          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} wyczyścił czat.`, ts: serverTimestamp() });
+          await push(ref(db, `lobbies/${currentPin}/chat`), {
+            author: "SYSTEM",
+            msg: `${myName} wyczyścił czat.`,
+            role: "system"
+          });
         } else if (cmd === "/sys" && arg) {
-          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: arg, ts: serverTimestamp() });
+          await push(ref(db, `lobbies/${currentPin}/chat`), {
+            author: "SYSTEM",
+            msg: arg,
+            role: "system"
+          });
         } else if (cmd === "/kick" && arg) {
           await remove(ref(db, `lobbies/${currentPin}/cursors/${arg}`));
-          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} wyrzucił ${arg}`, ts: serverTimestamp() });
-        } else if (cmd === "/admin" && arg && isOwn) {
-          await update(ref(db, `users/${arg}`), { isAdm: true });
-          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} nadał Admina: ${arg}`, ts: serverTimestamp() });
+          await push(ref(db, `lobbies/${currentPin}/chat`), {
+            author: "SYSTEM",
+            msg: `${myName} wyrzucił ${arg}`,
+            role: "system"
+          });
+        } else if (cmd === "/admin" && arg && owner) {
+          await update(ref(db, `users/${arg}`), { admin: true });
+          await push(ref(db, `lobbies/${currentPin}/chat`), {
+            author: "SYSTEM",
+            msg: `${myName} nadał Admina: ${arg}`,
+            role: "system"
+          });
         } else {
           addSystemMsg("Komendy: /clear, /sys tekst, /kick uid, /admin uid");
         }
