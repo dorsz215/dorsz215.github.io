@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YT Audio</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;display:grid;place-items:center;min-height:100vh;margin:0}main{width:min(560px,92vw)}input,button{width:100%;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1c;color:#eee;margin:8px 0}button{background:#ff0033;border:0;font-weight:700;cursor:pointer}#out{white-space:pre-wrap;word-break:break-all}</style></head>
+<body><main><h1>YT → dźwięk</h1>
+<p>Wklej link YouTube. Strona wyciąga ID i daje link do pobrania audio przez publiczne API Cobalt / invidious. GitHub Pages sam nie może pobierać z YT (CORS), więc używa zewnętrznego API.</p>
+<input id="u" placeholder="https://youtube.com/watch?v=...">
+<button onclick="go()">Pobierz dźwięk</button>
+<div id="out"></div></main>
+<script>
+function id(u){try{let x=new URL(u);return x.searchParams.get('v')||x.pathname.split('/').filter(Boolean).pop()}catch(e){return u}}
+async function go(){
+ let v=id(document.getElementById('u').value.trim()); let out=document.getElementById('out'); out.textContent='Szukam... '+v;
+ try{
+  let r=await fetch('https://api.cobalt.tools/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({url:'https://youtube.com/watch?v='+v,downloadMode:'audio',audioFormat:'mp3'})});
+  let j=await r.json(); console.log(j);
+  if(j.url){out.innerHTML='<a href="'+j.url+'" download>Pobierz MP3</a><br>'+j.url}
+  else out.textContent='API: '+JSON.stringify(j)+'\nSpróbuj inny film / później.';
+ }catch(e){out.textContent='Błąd: '+e}
+}
+</script></body></html>
