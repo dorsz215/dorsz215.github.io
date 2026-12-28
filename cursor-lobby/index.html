@@ -29,9 +29,7 @@
     #hud {
       display: none;
       position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: 16px; left: 16px; right: 16px;
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
@@ -41,23 +39,17 @@
     }
     #hud.active { display: flex; }
 
-    .hud-group {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
+    .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .badge {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid #334155;
       padding: 8px 14px;
       border-radius: 999px;
       font-size: 13px;
-      backdrop-filter: blur(8px);
       pointer-events: auto;
     }
     .btn-pill {
-      background: rgba(30, 41, 59, 0.94);
+      background: #1e293b;
       border: 1px solid #475569;
       color: #f8fafc;
       padding: 8px 13px;
@@ -68,336 +60,158 @@
       pointer-events: auto;
     }
     .btn-pill:hover { background: #334155; }
-    .btn-primary {
-      background: #38bdf8;
-      border-color: #38bdf8;
-      color: #0f172a;
-    }
+    .btn-primary { background: #38bdf8; border-color: #38bdf8; color: #0f172a; }
     .btn-primary:hover { background: #7dd3fc; }
 
     .pin-highlight { color: #4ade80; font-weight: 700; letter-spacing: 1px; }
-    .role-owner { color: #facc15; font-weight: bold; }
-    .role-admin { color: #38bdf8; font-weight: bold; }
+    .role-owner { color: #facc15; font-weight: 700; }
+    .role-admin { color: #38bdf8; font-weight: 700; }
 
     .cursor {
       position: absolute;
       pointer-events: none;
       z-index: 20;
       transform: translate(-2px, -2px);
-      transition: left 0.06s linear, top 0.06s linear;
+      transition: left 0.05s linear, top 0.05s linear;
     }
-    .cursor svg {
-      width: 22px;
-      height: 22px;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
-    }
+    .cursor svg { width: 22px; height: 22px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
     .cursor-label {
       margin-top: 2px;
       margin-left: 10px;
       padding: 2px 8px;
       border-radius: 6px;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       color: #0f172a;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
 
     #lobby-sidebar {
       position: fixed;
-      top: 62px;
-      right: 16px;
-      width: 320px;
+      top: 62px; right: 16px;
+      width: 310px;
       max-width: calc(100vw - 32px);
       max-height: calc(100vh - 90px);
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 14px;
+      padding: 14px;
       z-index: 75;
       display: none;
       flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 20px 45px rgba(0,0,0,0.55);
-      backdrop-filter: blur(10px);
+      gap: 10px;
       cursor: default;
     }
     #lobby-sidebar.open { display: flex; }
-    .sidebar-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 10px;
-    }
-    .sidebar-header h3 { font-size: 15px; }
+    .sidebar-header { display: flex; justify-content: space-between; align-items: center; }
     .close-btn {
-      background: transparent;
-      border: 1px solid #334155;
-      color: #cbd5e1;
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
-      cursor: pointer;
+      background: transparent; border: 1px solid #334155; color: #cbd5e1;
+      border-radius: 6px; padding: 3px 8px; cursor: pointer;
     }
-    .close-btn:hover { background: #1e293b; color: #fff; }
-
-    .quick-join {
-      display: flex;
-      gap: 6px;
-    }
+    .quick-join { display: flex; gap: 6px; }
     .quick-join input {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 13px;
-      letter-spacing: 1px;
+      flex: 1; padding: 8px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: #fff;
     }
     .quick-join button {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: none;
-      background: #38bdf8;
-      color: #0f172a;
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
+      padding: 8px 10px; border-radius: 8px; border: none;
+      background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer;
     }
-
-    #lobby-list {
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 2px;
-    }
+    #lobby-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
     .lobby-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+      padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px;
     }
     .lobby-card.active { border-color: #4ade80; }
-    .lobby-meta { font-size: 12px; }
-    .lobby-pin { font-weight: 700; color: #4ade80; font-size: 13px; }
-    .lobby-sub { color: #94a3b8; font-size: 11px; margin-top: 2px; }
-    .join-room-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: none;
-      background: #334155;
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+    .join-btn {
+      padding: 5px 9px; border-radius: 6px; border: none;
+      background: #334155; color: #fff; cursor: pointer; font-size: 11px;
     }
-    .join-room-btn:hover { background: #475569; }
-
-    .mod-box {
-      border-top: 1px solid #1e293b;
-      padding-top: 10px;
-      font-size: 11px;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
+    .mod-box { border-top: 1px solid #1e293b; padding-top: 8px; font-size: 11px; color: #cbd5e1; }
     .player-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0f172a;
-      padding: 6px 8px;
-      border-radius: 7px;
-      margin-top: 6px;
-      font-size: 11px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; padding: 6px 8px; border-radius: 6px; margin-top: 5px;
     }
-    .mini-btn {
-      border: none;
-      border-radius: 6px;
-      padding: 3px 7px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-left: 4px;
-    }
+    .mini-btn { border: none; border-radius: 5px; padding: 3px 6px; font-size: 10px; font-weight: 700; cursor: pointer; margin-left: 3px; }
     .btn-kick { background: #ef4444; color: #fff; }
     .btn-adm { background: #38bdf8; color: #0f172a; }
 
     #chat-box {
       display: none;
       position: fixed;
-      bottom: 16px;
-      left: 16px;
-      width: 360px;
-      max-width: calc(100vw - 32px);
+      bottom: 16px; left: 16px;
+      width: 360px; max-width: calc(100vw - 32px);
       z-index: 60;
       flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
+      gap: 6px;
     }
     #chat-box.active { display: flex; }
-
     #messages {
-      max-height: 220px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 13px;
-      pointer-events: auto;
+      max-height: 220px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 4px; font-size: 13px;
     }
     .msg {
-      background: rgba(15, 23, 42, 0.82);
-      padding: 6px 10px;
-      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 6px 10px; border-radius: 8px;
       border-left: 3px solid #64748b;
-      backdrop-filter: blur(4px);
       word-break: break-word;
     }
     .msg.system { border-left-color: #facc15; color: #fde047; font-style: italic; }
     .msg.owner { border-left-color: #facc15; }
     .msg.admin { border-left-color: #38bdf8; }
-
     #chat-input {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: rgba(15, 23, 42, 0.95);
-      color: #fff;
-      font-size: 14px;
-      outline: none;
-      pointer-events: auto;
-      opacity: 0.35;
-      transition: opacity 0.15s, border-color 0.15s;
-    }
-    #chat-input:focus {
-      opacity: 1;
-      border-color: #38bdf8;
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #475569; background: rgba(15, 23, 42, 0.95);
+      color: #fff; font-size: 14px; outline: none;
     }
 
     #auth-screen {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at top, #1e293b 0%, #020617 75%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      cursor: default;
-      padding: 16px;
+      position: fixed; inset: 0;
+      background: #020617;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; cursor: default; padding: 16px;
     }
     #auth-screen.hidden { display: none; }
-
     .auth-card {
-      background: rgba(30, 41, 59, 0.96);
-      border: 1px solid #334155;
-      padding: 28px;
-      border-radius: 18px;
-      width: 370px;
-      max-width: 100%;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+      background: #1e293b; border: 1px solid #334155;
+      padding: 24px; border-radius: 16px; width: 360px; max-width: 100%;
     }
     .auth-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #0f172a;
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #0f172a; padding: 4px; border-radius: 8px; margin-bottom: 14px;
     }
     .auth-tab {
-      padding: 8px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: #94a3b8;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
+      padding: 8px; border: none; border-radius: 6px;
+      background: transparent; color: #94a3b8; font-weight: 700; cursor: pointer;
     }
-    .auth-tab.active {
-      background: #38bdf8;
-      color: #0f172a;
-    }
-    .field {
-      margin-bottom: 12px;
-      text-align: left;
-    }
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-bottom: 5px;
-    }
+    .auth-tab.active { background: #38bdf8; color: #0f172a; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
     .field input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 14px;
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px;
     }
     .submit-btn {
-      width: 100%;
-      padding: 11px;
-      border-radius: 9px;
-      border: none;
-      background: #38bdf8;
-      color: #0f172a;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      margin-top: 4px;
+      width: 100%; padding: 10px; border-radius: 8px; border: none;
+      background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer; margin-top: 4px;
     }
-    .submit-btn:hover { background: #7dd3fc; }
-
+    .google-btn {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px solid #475569; background: #fff; color: #0f172a;
+      font-weight: 700; cursor: pointer; margin-top: 8px;
+    }
     .verify-box {
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid #facc15;
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: #fef08a;
+      background: #0f172a; border: 1px solid #facc15;
+      border-radius: 10px; padding: 12px; font-size: 13px; color: #fef08a; line-height: 1.4;
     }
-    .verify-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      flex-wrap: wrap;
-    }
+    .verify-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .sec-btn {
-      padding: 8px 11px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      padding: 7px 10px; border-radius: 6px; border: 1px solid #475569;
+      background: #1e293b; color: #fff; font-size: 12px; cursor: pointer;
     }
-    .sec-btn:hover { background: #334155; }
-
-    .error-text {
-      color: #f87171;
-      font-size: 12px;
-      margin-top: 10px;
-      min-height: 16px;
-    }
-    .info-text {
-      color: #4ade80;
-      font-size: 12px;
-      margin-top: 6px;
-    }
+    .error-text { color: #f87171; font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .info-text { color: #4ade80; font-size: 12px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -412,27 +226,23 @@
       <form id="auth-form">
         <div class="field" id="nick-field" style="display: none;">
           <label for="auth-nick">Nick</label>
-          <input id="auth-nick" type="text" placeholder="Twój nick w lobby..." maxlength="20" />
+          <input id="auth-nick" type="text" placeholder="Twój nick..." maxlength="20" />
         </div>
-
         <div class="field">
           <label for="auth-email">E-mail</label>
           <input id="auth-email" type="email" placeholder="nazwa@domena.pl" required />
         </div>
-
         <div class="field">
           <label for="auth-password">Hasło</label>
           <input id="auth-password" type="password" placeholder="Min. 6 znaków" minlength="6" required />
         </div>
-
         <button type="submit" class="submit-btn" id="auth-submit">Zaloguj się</button>
+        <button type="button" class="google-btn" id="google-btn">Zaloguj przez Google</button>
       </form>
 
       <div class="verify-box" id="verify-box" style="display: none;">
-        <div><b>Zweryfikuj swój adres e-mail</b></div>
-        <div id="verify-email-desc" style="margin-top: 4px;">
-          Wysłaliśmy link weryfikacyjny na Twój e-mail. Kliknij go w skrzynce, a potem sprawdź status.
-        </div>
+        <b>Zweryfikuj adres e-mail</b>
+        <p id="verify-desc" style="margin-top: 4px;"></p>
         <div class="verify-actions">
           <button type="button" class="sec-btn" id="check-verified-btn">Sprawdziłem / Odśwież</button>
           <button type="button" class="sec-btn" id="resend-verify-btn">Wyślij ponownie</button>
@@ -454,7 +264,7 @@
     </div>
     <div class="hud-group">
       <div class="badge" id="role-badge">Naciśnij <b>/</b> aby pisać</div>
-      <button type="button" class="btn-pill btn-primary" id="toggle-browser-btn">Przeglądarka lobby</button>
+      <button type="button" class="btn-pill btn-primary" id="toggle-browser-btn">Lobby</button>
       <button type="button" class="btn-pill" id="logout-btn">Wyloguj</button>
     </div>
   </div>
@@ -464,31 +274,29 @@
       <h3>Przeglądarka lobby</h3>
       <button type="button" class="close-btn" id="close-browser-btn">✕</button>
     </div>
-
     <div class="quick-join">
       <input id="browser-pin-input" type="text" placeholder="Wpisz PIN..." maxlength="8" />
       <button type="button" id="browser-go-btn">Wejdź</button>
-      <button type="button" id="browser-rand-btn" title="Nowy PIN">🎲</button>
+      <button type="button" id="browser-rand-btn" title="Losowy PIN">🎲</button>
     </div>
-
-    <div id="lobby-list">Ładowanie pokoi...</div>
-
+    <div id="lobby-list">Ładowanie...</div>
     <div class="mod-box">
-      <div><b>Komendy:</b> <code>/clear</code>, <code>/sys tekst</code>, <code>/kick uid</code>, <code>/admin uid</code></div>
+      <div><b>Komendy:</b> /clear, /sys tekst, /kick uid, /admin uid</div>
       <div id="players-list"></div>
     </div>
   </aside>
 
   <div id="chat-box">
     <div id="messages"></div>
-    <input id="chat-input" type="text" placeholder="Naciśnij '/' aby otworzyć czat..." maxlength="180" autocomplete="off" />
+    <input id="chat-input" type="text" placeholder="Naciśnij '/' aby pisać..." maxlength="180" autocomplete="off" />
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import {
       getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
       sendEmailVerification,
@@ -499,10 +307,11 @@
       getDatabase, ref, set, update, get, onValue, onDisconnect, push, remove, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+    // ZMIEN databaseURL JEŚLI W ZAKŁADCE "DATA" MASZ .europe-west1.firebasedatabase.app
     const firebaseConfig = {
       apiKey: "AIzaSyCkYlaJndQWsfjEyP7kXHwFWYj_2CrV-dU",
       authDomain: "cursor-lobby-a5032.firebaseapp.com",
-      databaseURL: "https://cursor-lobby-a5032-default-rtdb.europe-west1.firebasedatabase.app/",
+      databaseURL: "https://cursor-lobby-a5032-default-rtdb.firebaseio.com",
       projectId: "cursor-lobby-a5032",
       storageBucket: "cursor-lobby-a5032.firebasestorage.app",
       messagingSenderId: "1012958712728",
@@ -511,9 +320,9 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    try { getAnalytics(app); } catch {}
     const auth = getAuth(app);
     const db = getDatabase(app);
+    const googleProvider = new GoogleAuthProvider();
 
     const authScreen = document.getElementById("auth-screen");
     const authTabs = document.getElementById("auth-tabs");
@@ -523,8 +332,9 @@
     const authEmail = document.getElementById("auth-email");
     const authPassword = document.getElementById("auth-password");
     const authSubmit = document.getElementById("auth-submit");
+    const googleBtn = document.getElementById("google-btn");
     const verifyBox = document.getElementById("verify-box");
-    const verifyEmailDesc = document.getElementById("verify-email-desc");
+    const verifyDesc = document.getElementById("verify-desc");
     const checkVerifiedBtn = document.getElementById("check-verified-btn");
     const resendVerifyBtn = document.getElementById("resend-verify-btn");
     const verifyLogoutBtn = document.getElementById("verify-logout-btn");
@@ -555,18 +365,15 @@
     let authMode = "login";
     let pendingNick = "";
     let myUid = null;
-    let myName = null;
+    let myName = "Gracz";
     let currentPin = null;
     let isAdm = false;
     let isOwn = false;
     let cursorNodes = {};
     let latestCursors = {};
     let allLobbiesData = {};
-    let unsubUser = null;
-    let unsubLobbies = null;
-    let unsubCursors = null;
-    let unsubChat = null;
-    let lobbyInitialized = false;
+    let unsubUser = null, unsubLobbies = null, unsubCursors = null, unsubChat = null;
+    let lobbyStarted = false;
     let lastSent = 0;
 
     function generatePin() {
@@ -574,37 +381,49 @@
     }
 
     function getPinFromHash() {
-      const h = decodeURIComponent(window.location.hash || "");
-      const match = h.match(/^#lobby([a-zA-Z0-9_-]+)$/);
-      return match ? match[1] : null;
+      const m = (window.location.hash || "").match(/^#lobby([a-zA-Z0-9_-]+)$/);
+      return m ? m[1] : null;
     }
 
     function setLobbyHash(pin) {
-      if (!pin) return;
       history.replaceState(null, "", `#lobby${pin}`);
       browserPinInput.value = pin;
     }
 
-    function showLoginScreen(needsVerify = false, email = "") {
-      lobbyInitialized = false;
-      cleanupLobbyListeners();
-      clearCursorNodes();
+    function addSystemMsg(text) {
+      const div = document.createElement("div");
+      div.className = "msg system";
+      div.textContent = `[SYSTEM] ${text}`;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
 
+    function cleanupListeners() {
+      [unsubUser, unsubLobbies, unsubCursors, unsubChat].forEach(fn => typeof fn === "function" && fn());
+      unsubUser = unsubLobbies = unsubCursors = unsubChat = null;
+    }
+
+    function clearCursors() {
+      Object.values(cursorNodes).forEach(el => el.remove());
+      cursorNodes = {};
+      latestCursors = {};
+    }
+
+    function showAuth(needsVerify = false, email = "") {
+      lobbyStarted = false;
+      cleanupListeners();
+      clearCursors();
       authScreen.classList.remove("hidden");
       lobby.classList.remove("active");
       hud.classList.remove("active");
       chatBox.classList.remove("active");
       lobbySidebar.classList.remove("open");
 
-      if (window.location.hash !== "#login" && !getPinFromHash()) {
-        history.replaceState(null, "", "#login");
-      }
-
       if (needsVerify) {
         authTabs.style.display = "none";
         authForm.style.display = "none";
         verifyBox.style.display = "block";
-        verifyEmailDesc.textContent = `Wysłaliśmy link weryfikacyjny na adres ${email}. Kliknij go w skrzynce, a potem kliknij „Sprawdziłem / Odśwież”.`;
+        verifyDesc.textContent = `Wysłaliśmy link na ${email}. Sprawdź skrzynkę (i SPAM), kliknij link, potem kliknij „Sprawdziłem / Odśwież”.`;
       } else {
         authTabs.style.display = "grid";
         authForm.style.display = "block";
@@ -612,31 +431,14 @@
       }
     }
 
-    function showLobbyScreen() {
+    function showLobby() {
       authScreen.classList.add("hidden");
       lobby.classList.add("active");
       hud.classList.add("active");
       chatBox.classList.add("active");
-
       currentPin = currentPin || getPinFromHash() || generatePin();
       setLobbyHash(currentPin);
-      updateStatusBadge();
-    }
-
-    function cleanupLobbyListeners() {
-      if (typeof unsubUser === "function") unsubUser();
-      if (typeof unsubLobbies === "function") unsubLobbies();
-      if (typeof unsubCursors === "function") unsubCursors();
-      if (typeof unsubChat === "function") unsubChat();
-      unsubUser = unsubLobbies = unsubCursors = unsubChat = null;
-    }
-
-    function clearCursorNodes() {
-      for (const id of Object.keys(cursorNodes)) {
-        cursorNodes[id].remove();
-        delete cursorNodes[id];
-      }
-      latestCursors = {};
+      statusBadge.innerHTML = `PIN: <span class="pin-highlight">${escapeHtml(currentPin)}</span> • UID: ${myUid.slice(0, 6)}`;
     }
 
     authTabs.addEventListener("click", (e) => {
@@ -655,48 +457,47 @@
       e.preventDefault();
       authError.textContent = "";
       authInfo.textContent = "";
-
       const email = authEmail.value.trim();
-      const password = authPassword.value;
+      const pass = authPassword.value;
       const nick = authNick.value.trim();
 
       try {
         if (authMode === "register") {
-          if (!nick) {
-            authError.textContent = "Wpisz swój nick.";
-            return;
-          }
+          if (!nick) { authError.textContent = "Wpisz nick."; return; }
           pendingNick = nick;
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-
-          await set(ref(db, `users/${cred.user.uid}`), {
-            name: nick,
-            email,
-            isAdm: false,
-            isOwn: false,
-            emailVerified: false,
-            online: false
-          });
-
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
           await sendEmailVerification(cred.user);
-          showLoginScreen(true, email);
+          showAuth(true, email);
         } else {
-          await signInWithEmailAndPassword(auth, email, password);
+          await signInWithEmailAndPassword(auth, email, pass);
         }
       } catch (err) {
-        authError.textContent = mapAuthError(err.code || err.message);
+        authError.textContent = err.message;
+      }
+    });
+
+    googleBtn.addEventListener("click", async () => {
+      authError.textContent = "";
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        authError.textContent = err.message;
       }
     });
 
     checkVerifiedBtn.addEventListener("click", async () => {
       authError.textContent = "";
       if (!auth.currentUser) return;
-      await auth.currentUser.reload();
-      if (auth.currentUser.emailVerified) {
-        await update(ref(db, `users/${auth.currentUser.uid}`), { emailVerified: true });
-        await enterVerifiedLobby(auth.currentUser);
-      } else {
-        authError.textContent = "E-mail nie jest jeszcze zweryfikowany. Sprawdź skrzynkę (oraz folder SPAM).";
+      try {
+        await auth.currentUser.reload();
+        if (auth.currentUser.emailVerified) {
+          lobbyStarted = false;
+          await startLobby(auth.currentUser);
+        } else {
+          authError.textContent = "Dalej niezweryfikowany. Kliknij link w mailu (sprawdź SPAM).";
+        }
+      } catch (err) {
+        authError.textContent = err.message;
       }
     });
 
@@ -706,79 +507,62 @@
       if (!auth.currentUser) return;
       try {
         await sendEmailVerification(auth.currentUser);
-        authInfo.textContent = "Wysłano ponowny link weryfikacyjny.";
+        authInfo.textContent = "Wysłano ponownie!";
       } catch (err) {
-        authError.textContent = mapAuthError(err.code || err.message);
+        authError.textContent = err.message;
       }
     });
 
-    verifyLogoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
-      showLoginScreen(false);
-    });
-
-    logoutBtn.addEventListener("click", async () => {
+    async function doLogout() {
       if (myUid && currentPin) {
         await remove(ref(db, `lobbies/${currentPin}/cursors/${myUid}`)).catch(() => {});
         await update(ref(db, `users/${myUid}`), { online: false }).catch(() => {});
       }
       await signOut(auth);
-      showLoginScreen(false);
-    });
+      showAuth(false);
+    }
+
+    verifyLogoutBtn.addEventListener("click", doLogout);
+    logoutBtn.addEventListener("click", doLogout);
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         myUid = null;
-        showLoginScreen(false);
+        showAuth(false);
         return;
       }
-
-      await user.reload();
+      try { await user.reload(); } catch {}
       if (!user.emailVerified) {
-        showLoginScreen(true, user.email || "");
+        showAuth(true, user.email || "");
         return;
       }
-
-      await enterVerifiedLobby(user);
+      await startLobby(user);
     });
 
-    async function enterVerifiedLobby(user) {
-      if (lobbyInitialized) return;
-      lobbyInitialized = true;
-
+    async function startLobby(user) {
+      if (lobbyStarted) return;
+      lobbyStarted = true;
       myUid = user.uid;
       currentPin = getPinFromHash() || generatePin();
-      showLobbyScreen();
+      showLobby();
 
       const userRef = ref(db, `users/${myUid}`);
-      const snap = await get(userRef);
-
-      if (snap.exists()) {
-        const d = snap.val();
-        isAdm = Boolean(d.isAdm);
-        isOwn = Boolean(d.isOwn);
-        myName = pendingNick || d.name || (user.email ? user.email.split("@")[0] : "Gracz");
-        await update(userRef, {
-          name: myName,
-          email: user.email || d.email || "",
-          emailVerified: true,
-          currentPin,
-          online: true
-        });
-      } else {
-        myName = pendingNick || (user.email ? user.email.split("@")[0] : "Gracz");
-        await set(userRef, {
-          name: myName,
-          email: user.email || "",
-          isAdm: false,
-          isOwn: false,
-          emailVerified: true,
-          currentPin,
-          online: true
-        });
+      try {
+        const snap = await get(userRef);
+        if (snap.exists()) {
+          const d = snap.val();
+          isAdm = Boolean(d.isAdm);
+          isOwn = Boolean(d.isOwn);
+          myName = pendingNick || d.name || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
+          await update(userRef, { name: myName, email: user.email || "", online: true, currentPin, emailVerified: true });
+        } else {
+          myName = pendingNick || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
+          await set(userRef, { name: myName, email: user.email || "", isAdm: false, isOwn: false, online: true, currentPin, emailVerified: true });
+        }
+        onDisconnect(ref(db, `users/${myUid}/online`)).set(false);
+      } catch (err) {
+        addSystemMsg(`Błąd zapisu users/${myUid}: ${err.message}`);
       }
-
-      onDisconnect(ref(db, `users/${myUid}/online`)).set(false);
 
       unsubUser = onValue(userRef, (s) => {
         if (!s.exists()) return;
@@ -787,267 +571,142 @@
         isOwn = Boolean(d.isOwn);
         if (d.name) myName = d.name;
         updateRoleBadge();
-        renderPlayersPanel();
       });
 
       unsubLobbies = onValue(ref(db, "lobbies"), (s) => {
         allLobbiesData = s.val() || {};
-        renderLobbyBrowser();
+        renderLobbyList();
+      }, (err) => {
+        addSystemMsg(`Błąd odczytu lobbies: ${err.message}`);
       });
 
       updateRoleBadge();
-      await ensureLobbyExists(currentPin);
-      attachLobbyListeners(currentPin);
-      await registerMyCursorInLobby(currentPin);
+      await joinLobby(currentPin);
     }
 
-    toggleBrowserBtn.addEventListener("click", () => {
-      lobbySidebar.classList.toggle("open");
-      renderLobbyBrowser();
-      renderPlayersPanel();
-    });
-
-    closeBrowserBtn.addEventListener("click", () => {
-      lobbySidebar.classList.remove("open");
-    });
-
-    browserRandBtn.addEventListener("click", async () => {
-      await switchLobby(generatePin());
-    });
-
-    browserGoBtn.addEventListener("click", async () => {
-      const clean = browserPinInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (clean) await switchLobby(clean);
-    });
-
-    copyLinkBtn.addEventListener("click", async () => {
-      setLobbyHash(currentPin);
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        copyLinkBtn.textContent = "Skopiowano!";
-        setTimeout(() => (copyLinkBtn.textContent = "Kopiuj link"), 1400);
-      } catch {}
-    });
-
-    window.addEventListener("hashchange", async () => {
-      if (window.location.hash === "#login" && !auth.currentUser) {
-        showLoginScreen(false);
-        return;
-      }
-      const fromHash = getPinFromHash();
-      if (fromHash && auth.currentUser && auth.currentUser.emailVerified && fromHash !== currentPin) {
-        await switchLobby(fromHash);
-      }
-    });
-
-    async function ensureLobbyExists(pin) {
-      const lobbyRef = ref(db, `lobbies/${pin}`);
-      const snap = await get(lobbyRef);
-      if (!snap.exists() && myUid) {
-        await set(lobbyRef, {
-          createdAt: serverTimestamp(),
-          createdBy: myUid
-        });
-      }
-    }
-
-    async function registerMyCursorInLobby(pin) {
-      if (!myUid || !myName) return;
-      const myCursorRef = ref(db, `lobbies/${pin}/cursors/${myUid}`);
-      await set(myCursorRef, {
-        name: myName,
-        x: 50,
-        y: 50,
-        color: myColor,
-        isAdm,
-        isOwn
-      });
-      onDisconnect(myCursorRef).remove();
-    }
-
-    async function switchLobby(newPin) {
-      if (!newPin || !myUid) return;
-      if (currentPin) {
+    async function joinLobby(pin) {
+      if (!myUid) return;
+      if (currentPin && currentPin !== pin) {
         await remove(ref(db, `lobbies/${currentPin}/cursors/${myUid}`)).catch(() => {});
       }
-      clearCursorNodes();
-      currentPin = newPin;
+      clearCursors();
+      currentPin = pin;
       setLobbyHash(currentPin);
-      updateStatusBadge();
+      statusBadge.innerHTML = `PIN: <span class="pin-highlight">${escapeHtml(currentPin)}</span> • UID: ${myUid.slice(0, 6)}`;
 
-      await update(ref(db, `users/${myUid}`), { currentPin }).catch(() => {});
-      await ensureLobbyExists(currentPin);
-      attachLobbyListeners(currentPin);
-      await registerMyCursorInLobby(currentPin);
-      renderLobbyBrowser();
-    }
-
-    function updateStatusBadge() {
-      const uidPart = myUid ? ` • UID: ${myUid.slice(0, 6)}` : "";
-      statusBadge.innerHTML = `PIN: <span class="pin-highlight">${escapeHtml(currentPin || "—")}</span>${uidPart}`;
-    }
-
-    function updateRoleBadge() {
-      if (isOwn) {
-        roleBadge.innerHTML = `<span class="role-owner">👑 OWNER</span> • /clear /kick /sys /admin`;
-      } else if (isAdm) {
-        roleBadge.innerHTML = `<span class="role-admin">🛡️ ADMIN</span> • /clear /kick /sys`;
-      } else {
-        roleBadge.innerHTML = `Naciśnij <b>/</b> aby pisać`;
-      }
-    }
-
-    function renderLobbyBrowser() {
-      const pins = Object.keys(allLobbiesData);
-      if (!pins.length) {
-        lobbyListEl.innerHTML = `<div class="lobby-sub">Brak aktywnych lobby.</div>`;
-        return;
+      const myCursorRef = ref(db, `lobbies/${currentPin}/cursors/${myUid}`);
+      try {
+        await set(myCursorRef, { name: myName, x: 50, y: 50, color: myColor, isAdm, isOwn });
+        onDisconnect(myCursorRef).remove();
+      } catch (err) {
+        addSystemMsg(`Błąd kursora w bazie: ${err.message}`);
       }
 
-      lobbyListEl.innerHTML = pins.map((pin) => {
-        const room = allLobbiesData[pin] || {};
-        const count = room.cursors ? Object.keys(room.cursors).length : 0;
-        const isCurrent = pin === currentPin;
-        return `
-          <div class="lobby-card ${isCurrent ? "active" : ""}">
-            <div class="lobby-meta">
-              <div class="lobby-pin">#lobby${escapeHtml(pin)}</div>
-              <div class="lobby-sub">Aktywni: ${count}</div>
-            </div>
-            <button type="button" class="join-room-btn" data-pin="${escapeHtml(pin)}">
-              ${isCurrent ? "Tutaj" : "Dołącz"}
-            </button>
-          </div>
-        `;
-      }).join("");
-
-      lobbyListEl.querySelectorAll("[data-pin]").forEach((btn) => {
-        btn.addEventListener("click", () => switchLobby(btn.dataset.pin));
-      });
-    }
-
-    function renderPlayersPanel() {
-      const entries = Object.entries(latestCursors);
-      if (!entries.length) {
-        playersListEl.innerHTML = `<div class="lobby-sub" style="margin-top:6px;">Brak graczy z kursorem.</div>`;
-        return;
-      }
-      playersListEl.innerHTML = entries.map(([uid, c]) => {
-        const tag = c.isOwn ? "👑 " : (c.isAdm ? "🛡️ " : "");
-        const modBtns = (isAdm || isOwn) && uid !== myUid
-          ? `<div>
-               <button class="mini-btn btn-kick" data-kick="${escapeHtml(uid)}">Kick</button>
-               ${isOwn ? `<button class="mini-btn btn-adm" data-adm="${escapeHtml(uid)}">+Adm</button>` : ""}
-             </div>`
-          : "";
-        return `
-          <div class="player-item">
-            <div>
-              <b>${tag}${escapeHtml(c.name || "Anon")}</b><br/>
-              <span style="color:#94a3b8;font-size:10px;">${escapeHtml(uid)}</span>
-            </div>
-            ${modBtns}
-          </div>
-        `;
-      }).join("");
-
-      playersListEl.querySelectorAll("[data-kick]").forEach(btn => {
-        btn.addEventListener("click", () => handleCommand(`/kick ${btn.dataset.kick}`));
-      });
-      playersListEl.querySelectorAll("[data-adm]").forEach(btn => {
-        btn.addEventListener("click", () => handleCommand(`/admin ${btn.dataset.adm}`));
-      });
-    }
-
-    window.addEventListener("mousemove", (e) => {
-      if (!lobbyInitialized || !myUid || !currentPin) return;
-      const now = Date.now();
-      if (now - lastSent < 35) return;
-      lastSent = now;
-
-      const xPct = (e.clientX / window.innerWidth) * 100;
-      const yPct = (e.clientY / window.innerHeight) * 100;
-
-      update(ref(db, `lobbies/${currentPin}/cursors/${myUid}`), {
-        x: Number(xPct.toFixed(2)),
-        y: Number(yPct.toFixed(2)),
-        name: myName,
-        color: myColor,
-        isAdm,
-        isOwn
-      });
-    });
-
-    function attachLobbyListeners(pin) {
       if (typeof unsubCursors === "function") unsubCursors();
       if (typeof unsubChat === "function") unsubChat();
 
-      unsubCursors = onValue(ref(db, `lobbies/${pin}/cursors`), (snapshot) => {
-        const data = snapshot.val() || {};
+      unsubCursors = onValue(ref(db, `lobbies/${currentPin}/cursors`), (snap) => {
+        const data = snap.val() || {};
         latestCursors = data;
-        const activeIds = Object.keys(data);
-
-        for (const id of Object.keys(cursorNodes)) {
-          if (!activeIds.includes(id)) {
-            cursorNodes[id].remove();
-            delete cursorNodes[id];
-          }
-        }
-
-        for (const id of activeIds) {
-          if (id === myUid) continue;
+        const ids = Object.keys(data);
+        Object.keys(cursorNodes).forEach(id => {
+          if (!ids.includes(id)) { cursorNodes[id].remove(); delete cursorNodes[id]; }
+        });
+        ids.forEach(id => {
+          if (id === myUid) return;
           const c = data[id];
           if (!cursorNodes[id]) {
             const el = document.createElement("div");
             el.className = "cursor";
-            el.innerHTML = `
-              <svg viewBox="0 0 24 24" fill="${c.color || '#38bdf8'}">
-                <path d="M3 2l7.5 18 2.8-6.7L20 10.5 3 2z"/>
-              </svg>
-              <div class="cursor-label" style="background:${c.color || '#38bdf8'}"></div>
-            `;
+            el.innerHTML = `<svg viewBox="0 0 24 24" fill="${c.color || '#38bdf8'}"><path d="M3 2l7.5 18 2.8-6.7L20 10.5 3 2z"/></svg><div class="cursor-label" style="background:${c.color || '#38bdf8'}"></div>`;
             lobby.appendChild(el);
             cursorNodes[id] = el;
           }
           const el = cursorNodes[id];
           el.style.left = `${c.x}%`;
           el.style.top = `${c.y}%`;
-          const prefix = c.isOwn ? "👑 " : (c.isAdm ? "🛡️ " : "");
-          el.querySelector(".cursor-label").textContent = prefix + (c.name || "Anon");
-        }
-
-        if (lobbySidebar.classList.contains("open")) {
-          renderPlayersPanel();
-        }
+          el.querySelector(".cursor-label").textContent = (c.isOwn ? "👑 " : c.isAdm ? "🛡️ " : "") + (c.name || "Anon");
+        });
+        if (lobbySidebar.classList.contains("open")) renderPlayers();
       });
 
-      unsubChat = onValue(ref(db, `lobbies/${pin}/chat`), (snapshot) => {
+      unsubChat = onValue(ref(db, `lobbies/${currentPin}/chat`), (snap) => {
         messagesEl.innerHTML = "";
-        const data = snapshot.val() || {};
-        const entries = Object.values(data).slice(-40);
-        for (const m of entries) {
+        const data = snap.val() || {};
+        Object.values(data).slice(-40).forEach(m => {
           const div = document.createElement("div");
           div.className = `msg ${m.type || ""}`;
-          if (m.type === "system") {
-            div.textContent = `[SYSTEM] ${m.text}`;
-          } else {
-            const tag = m.isOwn ? "👑 " : (m.isAdm ? "🛡️ " : "");
-            div.innerHTML = `<b>${tag}${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`;
-          }
+          if (m.type === "system") div.textContent = `[SYSTEM] ${m.text}`;
+          else div.innerHTML = `<b>${m.isOwn ? "👑 " : m.isAdm ? "🛡️ " : ""}${escapeHtml(m.name || "Anon")}:</b> ${escapeHtml(m.text)}`;
           messagesEl.appendChild(div);
-        }
+        });
         messagesEl.scrollTop = messagesEl.scrollHeight;
+      }, (err) => {
+        addSystemMsg(`Błąd odczytu czatu: ${err.message}`);
       });
     }
 
+    function updateRoleBadge() {
+      if (isOwn) roleBadge.innerHTML = `<span class="role-owner">👑 OWNER</span>`;
+      else if (isAdm) roleBadge.innerHTML = `<span class="role-admin">🛡️ ADMIN</span>`;
+      else roleBadge.innerHTML = `Naciśnij <b>/</b> aby pisać`;
+    }
+
+    function renderLobbyList() {
+      const pins = Object.keys(allLobbiesData);
+      if (!pins.length) { lobbyListEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;">Brak aktywnych lobby.</div>`; return; }
+      lobbyListEl.innerHTML = pins.map(pin => {
+        const count = allLobbiesData[pin]?.cursors ? Object.keys(allLobbiesData[pin].cursors).length : 0;
+        return `<div class="lobby-card ${pin === currentPin ? "active" : ""}">
+          <div><b>#lobby${escapeHtml(pin)}</b> (${count})</div>
+          <button class="join-btn" data-pin="${escapeHtml(pin)}">${pin === currentPin ? "Tutaj" : "Dołącz"}</button>
+        </div>`;
+      }).join("");
+      lobbyListEl.querySelectorAll("[data-pin]").forEach(btn => {
+        btn.addEventListener("click", () => joinLobby(btn.dataset.pin));
+      });
+    }
+
+    function renderPlayers() {
+      const entries = Object.entries(latestCursors);
+      if (!entries.length) { playersListEl.innerHTML = ""; return; }
+      playersListEl.innerHTML = entries.map(([uid, c]) => {
+        const btns = (isAdm || isOwn) && uid !== myUid
+          ? `<div><button class="mini-btn btn-kick" data-kick="${escapeHtml(uid)}">Kick</button>${isOwn ? `<button class="mini-btn btn-adm" data-adm="${escapeHtml(uid)}">+Adm</button>` : ""}</div>`
+          : "";
+        return `<div class="player-item"><div><b>${escapeHtml(c.name || "Anon")}</b><br><span style="color:#94a3b8;font-size:10px;">${escapeHtml(uid)}</span></div>${btns}</div>`;
+      }).join("");
+      playersListEl.querySelectorAll("[data-kick]").forEach(b => b.addEventListener("click", () => runCommand(`/kick ${b.dataset.kick}`)));
+      playersListEl.querySelectorAll("[data-adm]").forEach(b => b.addEventListener("click", () => runCommand(`/admin ${b.dataset.adm}`)));
+    }
+
+    toggleBrowserBtn.addEventListener("click", () => { lobbySidebar.classList.toggle("open"); renderLobbyList(); renderPlayers(); });
+    closeBrowserBtn.addEventListener("click", () => lobbySidebar.classList.remove("open"));
+    browserRandBtn.addEventListener("click", () => joinLobby(generatePin()));
+    browserGoBtn.addEventListener("click", () => {
+      const pin = browserPinInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (pin) joinLobby(pin);
+    });
+    copyLinkBtn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(window.location.href); copyLinkBtn.textContent = "Skopiowano!"; setTimeout(() => copyLinkBtn.textContent = "Kopiuj link", 1200); } catch {}
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!lobbyStarted || !myUid || !currentPin) return;
+      const now = Date.now();
+      if (now - lastSent < 40) return;
+      lastSent = now;
+      update(ref(db, `lobbies/${currentPin}/cursors/${myUid}`), {
+        x: Number(((e.clientX / window.innerWidth) * 100).toFixed(2)),
+        y: Number(((e.clientY / window.innerHeight) * 100).toFixed(2)),
+        name: myName, color: myColor, isAdm, isOwn
+      }).catch(() => {});
+    });
+
     window.addEventListener("keydown", (e) => {
-      if (!lobbyInitialized) return;
-      if (e.key === "/" && document.activeElement !== chatInput) {
-        e.preventDefault();
-        chatInput.focus();
-      } else if (e.key === "Escape" && document.activeElement === chatInput) {
-        chatInput.blur();
-      }
+      if (!lobbyStarted) return;
+      if (e.key === "/" && document.activeElement !== chatInput) { e.preventDefault(); chatInput.focus(); }
+      else if (e.key === "Escape" && document.activeElement === chatInput) chatInput.blur();
     });
 
     chatInput.addEventListener("keydown", async (e) => {
@@ -1055,95 +714,47 @@
       const text = chatInput.value.trim();
       chatInput.value = "";
       chatInput.blur();
-      if (!text || !currentPin || !lobbyInitialized) return;
+      if (!text || !currentPin || !lobbyStarted) return;
+      if (text.startsWith("/")) { await runCommand(text); return; }
 
-      if (text.startsWith("/")) {
-        await handleCommand(text);
-        return;
+      try {
+        await push(ref(db, `lobbies/${currentPin}/chat`), {
+          uid: myUid, name: myName, text, isAdm, isOwn,
+          type: isOwn ? "owner" : (isAdm ? "admin" : ""),
+          ts: serverTimestamp()
+        });
+      } catch (err) {
+        addSystemMsg(`Nie wysłano wiadomości: ${err.message}`);
       }
-
-      await push(ref(db, `lobbies/${currentPin}/chat`), {
-        uid: myUid,
-        name: myName,
-        text,
-        isAdm,
-        isOwn,
-        type: isOwn ? "owner" : (isAdm ? "admin" : ""),
-        ts: serverTimestamp()
-      });
     });
 
-    async function handleCommand(raw) {
-      const parts = raw.split(" ");
-      const cmd = parts[0].toLowerCase();
-      const arg = parts.slice(1).join(" ");
+    async function runCommand(raw) {
+      const [cmd, ...rest] = raw.split(" ");
+      const arg = rest.join(" ");
+      if (!isAdm && !isOwn) { addSystemMsg("Brak uprawnień."); return; }
 
-      if (!isAdm && !isOwn) {
-        addLocalSystemMsg("Brak uprawnień (wymagany Admin lub Owner).");
-        return;
-      }
-
-      if (cmd === "/clear") {
-        await remove(ref(db, `lobbies/${currentPin}/chat`));
-        await push(ref(db, `lobbies/${currentPin}/chat`), {
-          type: "system",
-          text: `${myName} wyczyścił czat.`,
-          ts: serverTimestamp()
-        });
-      } else if (cmd === "/sys" && arg) {
-        await push(ref(db, `lobbies/${currentPin}/chat`), {
-          type: "system",
-          text: arg,
-          ts: serverTimestamp()
-        });
-      } else if (cmd === "/kick" && arg) {
-        await remove(ref(db, `lobbies/${currentPin}/cursors/${arg}`));
-        await push(ref(db, `lobbies/${currentPin}/chat`), {
-          type: "system",
-          text: `${myName} wyrzucił kursor UID: ${arg}`,
-          ts: serverTimestamp()
-        });
-      } else if (cmd === "/admin" && arg) {
-        if (!isOwn) {
-          addLocalSystemMsg("Tylko Owner może nadawać Admina.");
-          return;
+      try {
+        if (cmd === "/clear") {
+          await remove(ref(db, `lobbies/${currentPin}/chat`));
+          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} wyczyścił czat.`, ts: serverTimestamp() });
+        } else if (cmd === "/sys" && arg) {
+          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: arg, ts: serverTimestamp() });
+        } else if (cmd === "/kick" && arg) {
+          await remove(ref(db, `lobbies/${currentPin}/cursors/${arg}`));
+          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} wyrzucił ${arg}`, ts: serverTimestamp() });
+        } else if (cmd === "/admin" && arg && isOwn) {
+          await update(ref(db, `users/${arg}`), { isAdm: true });
+          await push(ref(db, `lobbies/${currentPin}/chat`), { type: "system", text: `${myName} nadał Admina: ${arg}`, ts: serverTimestamp() });
+        } else {
+          addSystemMsg("Komendy: /clear, /sys tekst, /kick uid, /admin uid");
         }
-        await update(ref(db, `users/${arg}`), { isAdm: true });
-        await push(ref(db, `lobbies/${currentPin}/chat`), {
-          type: "system",
-          text: `${myName} nadał Admina dla UID: ${arg}`,
-          ts: serverTimestamp()
-        });
-      } else {
-        addLocalSystemMsg("Nieznana komenda. Dostępne: /clear, /sys <tekst>, /kick <uid>, /admin <uid>");
+      } catch (err) {
+        addSystemMsg(`Błąd komendy: ${err.message}`);
       }
     }
 
-    function addLocalSystemMsg(text) {
-      const div = document.createElement("div");
-      div.className = "msg system";
-      div.textContent = `[SYSTEM] ${text}`;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    function mapAuthError(code) {
-      switch (code) {
-        case "auth/email-already-in-use": return "Ten adres e-mail jest już zajęty.";
-        case "auth/invalid-email": return "Nieprawidłowy format e-maila.";
-        case "auth/weak-password": return "Hasło jest za słabe (minimum 6 znaków).";
-        case "auth/invalid-credential":
-        case "auth/user-not-found":
-        case "auth/wrong-password": return "Błędny e-mail lub hasło.";
-        case "auth/too-many-requests": return "Za dużo prób. Odczekaj chwilę i spróbuj ponownie.";
-        default: return code || "Wystąpił błąd logowania.";
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[s]));
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
   </script>
 </body>
