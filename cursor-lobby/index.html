@@ -137,6 +137,7 @@
     .btn-kick { background: #ef4444; color: #fff; }
     .btn-adm { background: #38bdf8; color: #0f172a; }
 
+    /* Czat: maska zanikania poza obszarem + pełna widoczność po najechaniu / focusie */
     #chat-box {
       display: none;
       position: fixed;
@@ -145,21 +146,51 @@
       z-index: 60;
       flex-direction: column;
       gap: 6px;
+      cursor: default;
     }
     #chat-box.active { display: flex; }
+
     #messages {
-      max-height: 220px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 4px; font-size: 13px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      padding-top: 18px;
+      transition: mask-image 0.25s ease, -webkit-mask-image 0.25s ease;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.25) 18%, black 42%, black 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.25) 18%, black 42%, black 100%);
     }
+    #chat-box:hover #messages,
+    #chat-box:focus-within #messages {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
     .msg {
       background: rgba(15, 23, 42, 0.85);
       padding: 6px 10px; border-radius: 8px;
       border-left: 3px solid #64748b;
       word-break: break-word;
+      opacity: 1;
+      transition: opacity 0.25s ease;
     }
     .msg.system { border-left-color: #facc15; color: #fde047; font-style: italic; }
     .msg.owner { border-left-color: #facc15; }
     .msg.admin { border-left-color: #38bdf8; }
+
+    /* Wiadomości wypchnięte poza widoczny obszar znikają, chyba że najedziesz na chat */
+    .msg.msg-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #chat-box:hover .msg.msg-hidden,
+    #chat-box:focus-within .msg.msg-hidden {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
     #chat-input {
       width: 100%; padding: 10px 12px; border-radius: 8px;
       border: 1px solid #475569; background: rgba(15, 23, 42, 0.95);
@@ -375,6 +406,33 @@
     let lobbyStarted = false;
     let lastSent = 0;
 
+    // Burnout: czas pustego lobby (30 sek)
+    const BURNOUT_MS = 30000;
+    const EMPTY_SINCE_KEY = "cursor_lobby_empty_since";
+
+    function getEmptySinceMap() {
+      try { return JSON.parse(localStorage.getItem(EMPTY_SINCE_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function setEmptySinceMap(map) {
+      try { localStorage.setItem(EMPTY_SINCE_KEY, JSON.stringify(map)); } catch {}
+    }
+
+    function updateMessageVisibility() {
+      const boxRect = messagesEl.getBoundingClientRect();
+      messagesEl.querySelectorAll(".msg").forEach(el => {
+        const r = el.getBoundingClientRect();
+        // Jeśli wiadomość jest ponad górną krawędzią widocznego obszaru (poza obszarem)
+        if (r.bottom < boxRect.top + 8) {
+          el.classList.add("msg-hidden");
+        } else {
+          el.classList.remove("msg-hidden");
+        }
+      });
+    }
+
+    messagesEl.addEventListener("scroll", updateMessageVisibility);
+
     function getRoleTag() {
       if (owner) return "isOwn";
       if (admin) return "admin";
@@ -401,6 +459,7 @@
       div.textContent = `[SYSTEM] ${text}`;
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
+      updateMessageVisibility();
     }
 
     function cleanupListeners() {
@@ -470,6 +529,7 @@
         if (authMode === "register") {
           if (!nick) { authError.textContent = "Wpisz nick."; return; }
           pendingNick = nick;
+          localStorage.setItem("pendingNick", nick);
           const cred = await createUserWithEmailAndPassword(auth, email, pass);
           await sendEmailVerification(cred.user);
           showAuth(true, email);
@@ -544,6 +604,44 @@
       await startLobby(user);
     });
 
+    // Sprawdzanie burnoutu pustych lobby (30 sek bez kursorów)
+    async function checkChatBurnout() {
+      if (!lobbyStarted || !allLobbiesData) return;
+      const now = Date.now();
+      const map = getEmptySinceMap();
+      let changed = false;
+
+      for (const [pin, data] of Object.entries(allLobbiesData)) {
+        const hasCursors = data && data.cursors && Object.keys(data.cursors).length > 0;
+        const hasChat = data && data.chat && Object.keys(data.chat).length > 0;
+
+        if (hasCursors) {
+          if (map[pin]) {
+            delete map[pin];
+            changed = true;
+          }
+          // Zapisz lastActive w bazie, jeśli jesteśmy w tym pokoju
+          if (pin === currentPin) {
+            update(ref(db, `lobbies/${pin}`), { lastActive: now }).catch(() => {});
+          }
+        } else if (hasChat) {
+          const lastActive = Number(data.lastActive || map[pin] || now);
+          if (!map[pin]) {
+            map[pin] = lastActive;
+            changed = true;
+          }
+          if (now - lastActive >= BURNOUT_MS) {
+            await remove(ref(db, `lobbies/${pin}/chat`)).catch(() => {});
+            delete map[pin];
+            changed = true;
+          }
+        }
+      }
+      if (changed) setEmptySinceMap(map);
+    }
+
+    setInterval(checkChatBurnout, 5000);
+
     async function startLobby(user) {
       if (lobbyStarted) return;
       lobbyStarted = true;
@@ -551,6 +649,7 @@
       currentPin = getPinFromHash() || generatePin();
       showLobby();
 
+      const savedNick = localStorage.getItem("pendingNick") || "";
       const userRef = ref(db, `users/${myUid}`);
       try {
         const snap = await get(userRef);
@@ -558,7 +657,7 @@
           const d = snap.val();
           admin = Boolean(d.admin ?? d.isAdm);
           owner = Boolean(d.owner ?? d.isOwn);
-          myName = pendingNick || d.name || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
+          myName = pendingNick || savedNick || d.name || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
           await update(userRef, {
             name: myName,
             email: user.email || "",
@@ -568,7 +667,7 @@
             currentPin
           });
         } else {
-          myName = pendingNick || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
+          myName = pendingNick || savedNick || user.displayName || (user.email ? user.email.split("@")[0] : "Gracz");
           await set(userRef, {
             name: myName,
             email: user.email || "",
@@ -578,6 +677,7 @@
             currentPin
           });
         }
+        if (savedNick) localStorage.removeItem("pendingNick");
         onDisconnect(ref(db, `users/${myUid}/online`)).set(false);
       } catch (err) {
         addSystemMsg(`Błąd zapisu users/${myUid}: ${err.message}`);
@@ -595,6 +695,7 @@
       unsubLobbies = onValue(ref(db, "lobbies"), (s) => {
         allLobbiesData = s.val() || {};
         renderLobbyList();
+        checkChatBurnout();
       }, (err) => {
         addSystemMsg(`Błąd odczytu lobbies: ${err.message}`);
       });
@@ -616,6 +717,7 @@
       const myCursorRef = ref(db, `lobbies/${currentPin}/cursors/${myUid}`);
       try {
         await set(myCursorRef, { name: myName, x: 50, y: 50, color: myColor, admin, owner });
+        await update(ref(db, `lobbies/${currentPin}`), { lastActive: Date.now() }).catch(() => {});
         onDisconnect(myCursorRef).remove();
       } catch (err) {
         addSystemMsg(`Błąd kursora w bazie: ${err.message}`);
@@ -651,7 +753,6 @@
         if (lobbySidebar.classList.contains("open")) renderPlayers();
       });
 
-      // Czat bezpośrednio w lobbies/$pin/chat z formatem { author, msg, role }
       unsubChat = onValue(ref(db, `lobbies/${currentPin}/chat`), (snap) => {
         messagesEl.innerHTML = "";
         const data = snap.val() || {};
@@ -670,6 +771,7 @@
           messagesEl.appendChild(div);
         });
         messagesEl.scrollTop = messagesEl.scrollHeight;
+        requestAnimationFrame(updateMessageVisibility);
       }, (err) => {
         addSystemMsg(`Błąd odczytu czatu: ${err.message}`);
       });
@@ -752,6 +854,7 @@
           msg: text,
           role: getRoleTag()
         });
+        await update(ref(db, `lobbies/${currentPin}`), { lastActive: Date.now() }).catch(() => {});
       } catch (err) {
         addSystemMsg(`Nie wysłano wiadomości: ${err.message}`);
       }
